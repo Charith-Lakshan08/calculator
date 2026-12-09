@@ -1,0 +1,825 @@
+/* Local Lato files keep typography consistent without a font service at runtime. */
+@font-face {
+  font-family: "Lato";
+  src: url("assets/fonts/Lato-Regular.woff") format("woff");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Lato";
+  src: url("assets/fonts/Lato-Bold.woff") format("woff");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Lato";
+  src: url("assets/fonts/Lato-Black.woff") format("woff");
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+}
+
+/* 1. Reusable colours, spacing, and sizes. */
+:root {
+  --font-family: "Lato", Arial, sans-serif;
+  --color-page: #0b1120;
+  --color-calculator: #151e2f;
+  --color-display: #0a101c;
+  --color-border: #2b374d;
+  --color-text: #f3f6fc;
+  --color-muted: #a8b6cc;
+  --color-number: #243047;
+  --color-number-hover: #31415c;
+  --color-operation: #19345c;
+  --color-operation-hover: #244674;
+  --color-operation-text: #bfdbfe;
+  --color-clear: #48262d;
+  --color-clear-hover: #60333b;
+  --color-clear-text: #ffb4b4;
+  --color-accent: #2563eb;
+  --color-accent-hover: #1d4ed8;
+  --color-accent-text: #ffffff;
+  --color-focus: #93c5fd;
+  --color-heading-accent: #8acfff;
+  --button-edge: #101a2b;
+  --button-depth: 0.5rem;
+  --calculator-width: 35rem;
+  --key-height: clamp(2rem, 9.5vw, 3.5rem);
+  --keypad-row-gap: clamp(0.375rem, 1.5vw, 0.625rem);
+  --spacing: 1rem;
+  --keypad-gap: 0.625rem;
+  --radius-large: 1.5rem;
+  --radius-small: 0.75rem;
+  --radius-case: 2rem;
+}
+
+/* 2. Include padding and borders in an element's declared size. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* 3. Centre the main content with Flexbox and keep room at the page edges. */
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 2rem var(--spacing) 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-page);
+  /* The first background layer darkens the wallpaper behind the page content. */
+  background-image:
+    linear-gradient(rgba(4, 10, 20, 0.3), rgba(4, 10, 20, 0.55)),
+    url("assets/pirates-wallpaper.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  color: var(--color-text);
+  font-family: var(--font-family);
+  line-height: 1.5;
+}
+
+main {
+  width: 100%;
+  max-width: var(--calculator-width);
+  min-width: 0;
+}
+
+/* 4. Style the heading and the calculator's outer container. */
+.page-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8.5rem;
+  align-items: center;
+  gap: 2rem;
+  margin-bottom: 1.5rem;
+  padding: 2rem 2.25rem;
+  border: 1px solid rgba(138, 207, 255, 0.24);
+  border-radius: var(--radius-large);
+  /* Cool light and floating tiles introduce the calculator's raised surfaces. */
+  background:
+    radial-gradient(ellipse at top right, rgba(59, 130, 246, 0.22), transparent 70%),
+    linear-gradient(135deg, rgba(12, 23, 41, 0.97), rgba(17, 34, 55, 0.96));
+  box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.header-copy {
+  min-width: 0;
+}
+
+#calculator-heading {
+  margin: 0;
+  color: #f4f8ff;
+  font-family: inherit;
+  /* Grow smoothly with the screen while keeping a readable minimum size. */
+  font-size: clamp(2rem, 4.2vw, 3.4rem);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.heading-accent {
+  color: var(--color-heading-accent);
+}
+
+.page-header p {
+  margin: 1rem 0 0;
+  color: #bdcde2;
+  font-size: 0.9375rem;
+  line-height: 1.8;
+}
+
+.header-art {
+  position: relative;
+  width: 8.5rem;
+  height: 7rem;
+}
+
+.header-symbol {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 1px solid rgba(138, 207, 255, 0.4);
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #28598e, #142e50);
+  box-shadow: 0 0.4rem 0 #09192d, 0 0.9rem 1.25rem rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  color: #d0eaff;
+  font-size: 1.75rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.header-symbol-primary {
+  top: 1rem;
+  left: 0;
+  width: 5rem;
+  height: 5rem;
+  transform: rotate(-10deg);
+}
+
+.header-symbol-secondary {
+  top: 0;
+  right: 0;
+  transform: rotate(12deg);
+}
+
+.header-symbol-tertiary {
+  right: 0;
+  bottom: 0;
+  transform: rotate(8deg);
+}
+
+.equals-hint {
+  display: inline-block;
+  min-width: 1.75em;
+  margin-inline: 0.15em;
+  padding: 0 0.3em;
+  border: 1px solid rgba(138, 207, 255, 0.4);
+  border-radius: 0.3rem;
+  background-color: rgba(138, 207, 255, 0.12);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: var(--color-heading-accent);
+  font-family: inherit;
+  font-size: 0.95em;
+  line-height: 1.5;
+}
+
+.calculator {
+  position: relative;
+  width: 100%;
+  /* Width : height = 1 : 2, including the casing's padding and border. */
+  aspect-ratio: 1 / 2;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.5rem, 1.5vw, 0.75rem);
+  padding: clamp(0.75rem, 2.5vw, 1.25rem);
+  /* Different light and dark border faces form a molded plastic bevel. */
+  border: 6px solid;
+  border-color: #6e859f #17253b #080f1c #405774;
+  border-radius: var(--radius-case);
+  background: linear-gradient(135deg, #2d3e56, #1b293f 35%, #142035);
+  /* Stepped shadows expose the casing's right side and lower sidewall. */
+  box-shadow:
+    inset 2px 2px 2px rgba(255, 255, 255, 0.14),
+    inset -3px -4px 5px rgba(0, 0, 0, 0.55),
+    1px 2px 0 #344963,
+    2px 4px 0 #263951,
+    3px 6px 0 #1d2e45,
+    4px 8px 0 #17263c,
+    5px 10px 0 #112035,
+    6px 12px 0 #0c182b,
+    6px 15px 0 #060e1b,
+    8px 19px 4px rgba(0, 0, 0, 0.65),
+    12px 30px 40px rgba(0, 0, 0, 0.6);
+}
+
+/* A second rim separates the raised casing from the inset front panel. */
+.calculator::before {
+  content: "";
+  position: absolute;
+  inset: 0.5rem;
+  border: 1px solid;
+  border-color: rgba(255, 255, 255, 0.16) rgba(0, 0, 0, 0.4) rgba(0, 0, 0, 0.6) rgba(255, 255, 255, 0.07);
+  border-radius: calc(var(--radius-case) - 0.5rem);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04);
+  pointer-events: none;
+}
+
+/* 5. Keep the angle controls and display separate from the keypads. */
+.calculator-toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing);
+  margin-bottom: 0;
+}
+
+.mode-label {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.angle-controls {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.display-panel {
+  /* The screen uses the space left above the fixed keyboard. */
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  margin-bottom: 0;
+  padding: clamp(0.375rem, 1.5vw, 0.875rem);
+  overflow: auto;
+  border: 3px solid;
+  border-color: #060c16 #17283c #425872 #0b1421;
+  border-radius: var(--radius-small);
+  background: linear-gradient(#050a13, #101b2a);
+  /* Inner shadows make the display look recessed into the calculator body. */
+  box-shadow:
+    inset 2px 3px 7px rgba(0, 0, 0, 0.8),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.04),
+    0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.calculator-operation {
+  flex: 0 0 auto;
+  min-height: 1.5em;
+  margin: 0.375rem 0 0;
+  color: var(--color-muted);
+  font-size: clamp(0.625rem, 1.7vw, 0.8125rem);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.expression-label {
+  display: block;
+  flex: 0 0 auto;
+  color: var(--color-muted);
+  font-size: clamp(0.625rem, 1.5vw, 0.75rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.calculator-expression {
+  display: block;
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 2rem;
+  margin: 0.25rem 0 0.375rem;
+  padding: 0.375rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background-color: var(--color-display);
+  color: var(--color-text);
+  caret-color: var(--color-focus);
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1rem, 2.8vw, 1.375rem);
+  line-height: 1.4;
+  /* Long expressions scroll without stretching the calculator's casing. */
+  resize: none;
+  overflow-wrap: anywhere;
+}
+
+.calculator-expression::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+.calculator-expression:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.calculator-expression[aria-invalid="true"] {
+  border-color: var(--color-clear-text);
+}
+
+.result-row {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.result-marker {
+  color: var(--color-operation-text);
+  font-size: 1.5rem;
+}
+
+.calculator-display {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  min-height: 1.25em;
+  color: var(--color-text);
+  font-size: clamp(1.375rem, 4vw, 2.75rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.calculator-display.is-error {
+  color: var(--color-clear-text);
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+/* 6. Shared keypad spacing; the hardware groups define six and five columns below. */
+.calculator-keypad {
+  display: grid;
+  gap: var(--keypad-gap);
+  /* Leave space for the solid key sidewalls and their contact shadows. */
+  row-gap: var(--keypad-row-gap);
+}
+
+/* 7. Shared button styles; numbers, decimal, and backspace use this base colour. */
+.calculator-button {
+  min-width: 0;
+  height: var(--key-height);
+  min-height: 0;
+  padding: 0.25rem;
+  /* The top and left bevels catch light; the opposite edges face the shadow. */
+  border: 2px solid;
+  border-bottom-width: 3px;
+  border-color: rgba(255, 255, 255, 0.28) rgba(0, 0, 0, 0.45) rgba(0, 0, 0, 0.65) rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-small);
+  background-color: var(--color-number);
+  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.06), transparent 45%, rgba(0, 0, 0, 0.18));
+  color: var(--color-text);
+  font: inherit;
+  font-size: clamp(0.875rem, 3.5vw, 1.25rem);
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  /* Solid sidewalls, a dark socket outline, and a small cast shadow form each keycap. */
+  box-shadow:
+    inset 1px 1px 1px rgba(255, 255, 255, 0.12),
+    inset -1px -2px 2px rgba(0, 0, 0, 0.35),
+    0 2px 0 var(--button-edge),
+    0 4px 0 var(--button-edge),
+    0 calc(var(--button-depth) - 1px) 0 var(--button-edge),
+    0 var(--button-depth) 0 #050b13,
+    0 0 0 2px #0b1422,
+    1px calc(var(--button-depth) + 2px) 2px rgba(0, 0, 0, 0.65),
+    0 calc(var(--button-depth) + 4px) 8px rgba(0, 0, 0, 0.35);
+  transition: transform 80ms ease, box-shadow 80ms ease, background-color 120ms ease;
+}
+
+.calculator-button:hover {
+  background-color: var(--color-number-hover);
+  transform: none;
+}
+
+/* 8. Distinguish mathematical operations, all clear, and equals. */
+.operator-button,
+.function-button {
+  --button-edge: #0c2342;
+  background-color: var(--color-operation);
+  color: var(--color-operation-text);
+}
+
+.operator-button:hover,
+.function-button:hover {
+  background-color: var(--color-operation-hover);
+}
+
+.calculator-button[data-action="clear"] {
+  --button-edge: #30171c;
+  background-color: var(--color-clear);
+  color: var(--color-clear-text);
+}
+
+.calculator-button[data-action="clear"]:hover {
+  background-color: var(--color-clear-hover);
+}
+
+.equals-button {
+  --button-edge: #153b95;
+  background-color: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.equals-button:hover {
+  background-color: var(--color-accent-hover);
+}
+
+.constant-button {
+  color: var(--color-operation-text);
+}
+
+.mode-button {
+  height: auto;
+  min-width: 3.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+}
+
+.mode-button[aria-pressed="true"] {
+  --button-edge: #153b95;
+  background-color: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.mode-button[aria-pressed="true"]:hover {
+  background-color: var(--color-accent-hover);
+}
+
+/* 9. Lower the raised keys when pressed and keep a clear keyboard-focus outline. */
+.calculator-button:active {
+  /* The face travels down while the bottom of the key stays seated in its socket. */
+  transform: translateY(calc(var(--button-depth) - 2px));
+  border-top-color: rgba(0, 0, 0, 0.4);
+  border-left-color: rgba(0, 0, 0, 0.25);
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.35),
+    0 1px 0 var(--button-edge),
+    0 2px 0 #050b13,
+    0 0 0 2px #0b1422,
+    0 3px 2px rgba(0, 0, 0, 0.5);
+}
+
+.calculator-button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.calculator-help {
+  margin: 1.25rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.calculator-notes {
+  /* Instructions remain accessible below the casing, outside its fixed ratio. */
+  margin-top: 2rem;
+}
+
+.example-help {
+  margin-top: 0.5rem;
+}
+
+.calculator-help code {
+  font-family: inherit;
+  color: var(--color-operation-text);
+  overflow-wrap: anywhere;
+}
+
+/* 10. Adjust sizes and spacing while preserving the calculator's portrait layout. */
+@media (max-width: 45rem) {
+  body {
+    /* Keep the pirate ship in view when the wide wallpaper is cropped. */
+    background-position: 12% center;
+  }
+
+  .page-header {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1.5rem;
+  }
+
+  .header-art {
+    display: none;
+  }
+
+  #calculator-heading {
+    font-size: clamp(2rem, 6vw, 2.75rem);
+  }
+
+}
+
+@media (max-width: 25rem) {
+  body {
+    padding: 0.75rem 0.75rem 2.25rem;
+  }
+
+  .page-header {
+    padding: 1.5rem 1rem;
+  }
+
+  .page-header p {
+    font-size: 0.875rem;
+  }
+
+  .calculator {
+    --button-depth: 0.375rem;
+    border-width: 4px;
+  }
+
+  .calculator-keypad {
+    gap: 0.5rem;
+    row-gap: var(--keypad-row-gap);
+  }
+
+  .mode-button {
+    min-height: 2.75rem;
+    font-size: 0.75rem;
+  }
+
+}
+
+/* Keep interaction feedback immediate for people who prefer reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .calculator-button {
+    transition: none;
+  }
+
+  .calculator-button:hover {
+    transform: none;
+  }
+
+  .calculator-button:active {
+    transform: translateY(calc(var(--button-depth) - 2px));
+  }
+}
+
+/* 11. fx-991EX key geometry: the arrangement stays fixed at every window width. */
+[hidden] { display: none !important; }
+
+.hardware-keyboard {
+  display: grid;
+  flex: 0 0 auto;
+  gap: clamp(0.5rem, 1.5vw, 0.875rem);
+}
+
+.control-keypad {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.5rem;
+  row-gap: var(--keypad-row-gap);
+}
+
+.keycap {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.keycap > .calculator-button {
+  width: 100%;
+}
+
+.has-alternates > .calculator-button {
+  padding-top: 0.875rem;
+  padding-bottom: 0.125rem;
+}
+
+.alternate-select {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: clamp(0.875rem, 3vw, 1.25rem);
+  height: clamp(0.875rem, 3vw, 1.25rem);
+  padding: 0;
+  border: 0;
+  border-radius: 0.25rem;
+  appearance: none;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--color-operation-text);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 900;
+  text-align: center;
+  cursor: pointer;
+}
+
+.alternate-select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.alternate-select option,
+.key-menu-select option {
+  background-color: #15233a;
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: 0.875rem;
+}
+
+.calculator-button:disabled,
+.alternate-select:disabled {
+  cursor: default;
+  filter: brightness(0.6);
+}
+
+.calculator.is-off .display-panel {
+  opacity: 0.7;
+}
+
+.key-menu-select {
+  min-width: 0;
+  min-height: 0;
+  padding: 0.25rem 0.1rem;
+  appearance: none;
+  font-size: clamp(0.5rem, 1.6vw, 0.75rem);
+  text-align: center;
+}
+
+.control-keypad .keycap > button {
+  min-height: 0;
+  font-size: clamp(0.5625rem, 1.8vw, 0.75rem);
+}
+
+.control-keypad button[data-action="integral"],
+.control-keypad button[data-action="variable-x"] {
+  font-size: 1.25rem;
+}
+
+.navigation-pad {
+  grid-column: 3 / span 2;
+  grid-row: 1 / span 2;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.35rem;
+  border: 2px solid;
+  border-color: #5c738e #0b1524 #08101d #415771;
+  border-radius: 45%;
+  background: radial-gradient(ellipse at top, #354c68, #0c1727);
+  box-shadow: 0 4px 0 #060c16, inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.navigation-pad .nav-button {
+  --button-depth: 0.25rem;
+  height: 100%;
+  min-height: 0;
+  padding: 0.1rem;
+  border-width: 1px;
+  border-radius: 0.5rem;
+  font-size: clamp(0.625rem, 2.5vw, 0.875rem);
+}
+
+.nav-up { grid-area: 1 / 2; }
+.nav-left { grid-area: 2 / 1; }
+.nav-right { grid-area: 2 / 3; }
+.nav-down { grid-area: 3 / 2; }
+.nav-centre {
+  grid-area: 2 / 2;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin: auto;
+  border-radius: 50%;
+  background: #5b7595;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.fx-function-keypad {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  column-gap: 0.375rem;
+  row-gap: var(--keypad-row-gap);
+}
+
+.fx-function-keypad .calculator-button {
+  font-size: clamp(0.625rem, 2.5vw, 0.9375rem);
+}
+
+.fx-number-keypad {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  column-gap: 0.5rem;
+  row-gap: var(--keypad-row-gap);
+}
+
+.fx-number-keypad button[data-action="scientific-exponent"] {
+  font-size: clamp(0.625rem, 2.5vw, 1rem);
+}
+
+.angle-controls .mode-button {
+  min-width: clamp(2rem, 6vw, 2.75rem);
+  min-height: clamp(1.75rem, 5vw, 2.25rem);
+  padding: 0.375rem 0.25rem;
+  font-size: 0.625rem;
+}
+
+.mode-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 12. One LCD for expressions, mode menus, data and answers. */
+.display-panel { position: relative; }
+.lcd-source {
+  /* Keep native typing, selection, copy/paste and screen-reader support. */
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.math-expression {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 0.05em;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.125rem;
+  overflow: auto;
+  color: var(--color-text);
+  font-size: clamp(1.125rem, 3.5vw, 1.75rem);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: text;
+}
+.math-row { display: inline-flex; align-items: center; flex: 0 0 auto; white-space: pre; }
+.math-glyph { position: relative; min-width: 0.05em; }
+.math-zero { color: var(--color-muted); }
+.math-slot { min-width: 0.65em; color: #8acfff; text-align: center; }
+.math-glyph.is-selected { background: #36577c; outline: 1px solid #b9dcff; border-radius: 0.1em; }
+.has-caret::before,
+.lcd-caret { content: ""; display: inline-block; width: 2px; height: 1.1em; background: #b9dcff; }
+.has-caret::before { position: absolute; left: -1px; bottom: 0; }
+.math-fraction { display: inline-flex; flex-direction: column; align-items: stretch; margin-inline: 0.15em; vertical-align: middle; }
+.math-numerator, .math-denominator { display: inline-flex; justify-content: center; min-width: 0.8em; padding: 0.05em 0.18em; }
+.math-numerator { border-bottom: 1px solid currentColor; }
+.math-power { align-self: flex-start; margin-top: -0.45em; font-size: 0.7em; }
+.math-root { display: inline-flex; align-items: center; margin-inline: 0.1em; }
+.math-radical { font-size: 1.5em; line-height: 1; }
+.math-radicand { display: inline-flex; border-top: 1px solid currentColor; padding: 0.08em 0.15em; }
+.math-root-degree { align-self: flex-start; margin-right: -0.35em; font-size: 0.6em; }
+.math-calculus { display: inline-flex; align-items: center; gap: 0.2em; margin-inline: 0.1em; }
+.math-limits { display: inline-flex; flex-direction: column; align-items: center; padding-inline: 0.15em; }
+.math-upper, .math-lower { display: inline-flex; font-size: 0.6em; min-height: 1.1em; }
+.math-large-symbol { font-size: 2.2em; line-height: 1; }
+.math-differential { margin-left: 0.15em; }
+.math-evaluation-point { display: inline-flex; align-self: flex-end; border-left: 1px solid; padding-left: 0.2em; font-size: 0.65em; }
+.lcd-context { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.lcd-title { margin-bottom: 0.5rem; color: #b9dcff; font-size: clamp(0.75rem, 2vw, 1rem); font-weight: 700; }
+.lcd-step { color: var(--color-muted); text-align: right; font-size: 0.75rem; }
+.lcd-menu-row {
+  margin: 0.2rem 0;
+  padding: 0.25rem 0.375rem;
+  border-radius: 0.15rem;
+  font-size: clamp(0.75rem, 2vw, 1rem);
+  line-height: 1.35;
+  cursor: pointer;
+}
+.lcd-menu-row.is-current, .lcd-grid .is-current { background: #36577c; color: #fff; outline: 1px solid #9ac8f6; }
+.lcd-menu-row:focus-visible { outline: 2px solid var(--color-focus); }
+.lcd-grid { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: clamp(0.625rem, 2vw, 0.9375rem); font-variant-numeric: tabular-nums; }
+.lcd-grid th, .lcd-grid td { padding: 0.25em; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lcd-grid th { color: #b9dcff; font-weight: 700; }
+.lcd-grid td { border: 1px solid #2a405b; cursor: text; }
+.lcd-result-label { margin-top: 1rem; font-size: clamp(1rem, 3vw, 1.5rem); }
+.lcd-matrix { display: inline-flex; flex-direction: column; padding: 0.15em 0.25em; border-inline: 2px solid currentColor; border-radius: 0.15em; font-size: 0.7em; }
+.lcd-matrix-row { display: flex; }
+.lcd-matrix-cell { min-width: 2em; padding: 0.15em 0.3em; text-align: right; }
+.display-panel[data-view="menu"] .expression-label,
+.display-panel[data-view="result"] .expression-label,
+.display-panel[data-view="table"] .expression-label { display: none; }
+.display-panel[data-view="grid"] .math-expression { flex: 0 0 auto; min-height: 2rem; padding-block: 0.2rem; font-size: 1rem; }
+.display-panel[data-view="result"] .result-row { margin-top: auto; }
+
+@media (max-width: 25rem) {
+  .fx-function-keypad { column-gap: 0.375rem; }
+  .fx-number-keypad { column-gap: 0.375rem; }
+  .control-keypad { column-gap: 0.375rem; }
+  .key-menu-select { font-size: 0.5625rem; }
+  .lcd-menu-row { margin-block: 0.1rem; padding-block: 0.125rem; }
+}

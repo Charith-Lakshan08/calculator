@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <!-- Page metadata and browser-tab title. -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scientific Calculator</title>
+
+    <!-- Load numerical helpers, expression parsing, natural display, then LCD workflows. -->
+    <link rel="stylesheet" href="style.css">
+    <script src="math-tools.js" defer></script>
+    <script src="script.js" defer></script>
+    <script src="math-display.js" defer></script>
+    <script src="advanced-tools.js" defer></script>
+  </head>
+  <body>
+    <!-- Main page content and visible heading. -->
+    <main>
+      <header class="page-header">
+        <div class="header-copy">
+          <h1 id="calculator-heading">Scientific <span class="heading-accent">Calculator</span></h1>
+          <p>Enter the full expression, then press <kbd class="equals-hint">=</kbd>.</p>
+        </div>
+        <!-- Decorative math tiles; the heading already provides the accessible name. -->
+        <div class="header-art" aria-hidden="true">
+          <span class="header-symbol header-symbol-primary">ƒ(x)</span>
+          <span class="header-symbol header-symbol-secondary">π</span>
+          <span class="header-symbol header-symbol-tertiary">√</span>
+        </div>
+      </header>
+
+      <!-- The calculator groups the display and keypad together. -->
+      <section id="calculator" class="calculator" aria-labelledby="calculator-heading" aria-describedby="calculator-help">
+        <!-- Angle units apply to trigonometric functions and their inverses. -->
+        <div class="calculator-toolbar">
+          <span id="active-mode-name" class="mode-label">Calculate</span>
+          <div class="angle-controls" role="group" aria-label="Angle unit">
+            <button id="degrees-button" type="button" class="calculator-button mode-button" data-action="degrees" aria-label="Degrees (DEG)" aria-pressed="true">DEG</button>
+            <button id="radians-button" type="button" class="calculator-button mode-button" data-action="radians" aria-label="Radians (RAD)" aria-pressed="false">RAD</button>
+            <button id="gradians-button" type="button" class="calculator-button mode-button" data-action="gradians" aria-label="Gradians (GRAD)" aria-pressed="false">GRAD</button>
+          </div>
+        </div>
+
+        <!-- Edit the entire expression; the answer appears separately after equals. -->
+        <div id="expression-screen" class="display-panel">
+          <!-- All menus, coefficient tables and answers appear inside this LCD. -->
+          <div id="screen-context" class="lcd-context" hidden></div>
+          <label for="expression" class="expression-label">Expression</label>
+          <div id="math-expression" class="math-expression" aria-hidden="true"></div>
+          <textarea
+            id="expression"
+            class="calculator-expression lcd-source"
+            rows="2"
+            maxlength="1000"
+            placeholder="0"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            inputmode="text"
+            aria-describedby="expression-help operation"
+          ></textarea>
+          <div class="result-row">
+            <span class="result-marker" aria-hidden="true">=</span>
+            <output
+              id="display"
+              class="calculator-display"
+              aria-label="Calculation result"
+              aria-live="polite"
+              aria-atomic="true"
+            >0</output>
+          </div>
+          <p id="operation" class="calculator-operation">Enter an expression, then press =.</p>
+        </div>
+
+        <!-- The fx-991EX keeps six function columns and five number columns. -->
+        <div class="hardware-keyboard" role="group" aria-label="Scientific calculator keyboard">
+          <div class="control-keypad">
+            <div class="keycap">
+              <select id="shift-menu" class="calculator-button key-menu-select function-button" data-key-menu aria-label="SHIFT">
+                <option value="">SHIFT ▾</option>
+                <option value="cube">Cube x³</option>
+                <option value="cube-root">Cube root ∛</option>
+                <option value="factorial">Factorial n!</option>
+                <option value="arcsine">Inverse sine</option>
+                <option value="arccosine">Inverse cosine</option>
+                <option value="arctangent">Inverse tangent</option>
+                <option value="sinh">Hyperbolic sine</option>
+                <option value="cosh">Hyperbolic cosine</option>
+                <option value="tanh">Hyperbolic tangent</option>
+                <option value="asinh">Inverse hyperbolic sine</option>
+                <option value="acosh">Inverse hyperbolic cosine</option>
+                <option value="atanh">Inverse hyperbolic tangent</option>
+                <option value="combination">Combinations nCr(n,r)</option>
+                <option value="permutation">Permutations nPr(n,r)</option>
+                <option value="absolute">Absolute value</option>
+                <option value="percent">Percent</option>
+                <option value="mode:calculus:derivative">Numerical derivative</option>
+                <option value="mode:calculus:integral">Definite integral</option>
+                <option value="mode:calculus:sum">Summation Σ</option>
+                <option value="mode:calculus:product">Product Π</option>
+              </select>
+            </div>
+            <div class="keycap">
+              <select id="alpha-menu" class="calculator-button key-menu-select function-button" data-key-menu aria-label="ALPHA">
+                <option value="">ALPHA ▾</option>
+                <option value="var:A">Insert A</option>
+                <option value="var:B">Insert B</option>
+                <option value="var:C">Insert C</option>
+                <option value="var:D">Insert D</option>
+                <option value="var:E">Insert E</option>
+                <option value="var:F">Insert F</option>
+                <option value="var:x">Insert x</option>
+                <option value="var:y">Insert y</option>
+                <option value="var:M">Insert M</option>
+                <option value="mode:variables">View / set variables</option>
+                <option value="mode:complex">Complex number tools</option>
+                <option value="insert:i">Imaginary unit i</option>
+              </select>
+            </div>
+            <div class="navigation-pad" role="group" aria-label="Expression navigation and history">
+              <button type="button" class="calculator-button nav-button nav-up" data-action="history-prev" aria-label="Previous calculation">↑</button>
+              <button type="button" class="calculator-button nav-button nav-left" data-action="cursor-left" aria-label="Move cursor left">←</button>
+              <span class="nav-centre" aria-hidden="true"></span>
+              <button type="button" class="calculator-button nav-button nav-right" data-action="cursor-right" aria-label="Move cursor right">→</button>
+              <button type="button" class="calculator-button nav-button nav-down" data-action="history-next" aria-label="Next calculation">↓</button>
+            </div>
+            <div class="keycap">
+              <select id="mode-menu" class="calculator-button key-menu-select action-button" data-key-menu aria-label="MENU">
+                <option value="">MENU ▾</option>
+                <option value="mode:calculate">1 · Calculate</option>
+                <option value="mode:complex">2 · Complex</option>
+                <option value="mode:base">3 · Base-N</option>
+                <option value="mode:matrix">4 · Matrix</option>
+                <option value="mode:vector">5 · Vector</option>
+                <option value="mode:statistics">6 · Statistics</option>
+                <option value="mode:distribution">7 · Distribution</option>
+                <option value="mode:spreadsheet">8 · Spreadsheet</option>
+                <option value="mode:table">9 · Table</option>
+                <option value="mode:equations">A · Equation / Function</option>
+                <option value="mode:inequality">B · Inequality</option>
+                <option value="mode:ratio">C · Ratio</option>
+                <option value="mode:calculus">Calculate · Calculus / SOLVE</option>
+                <option value="mode:variables">Calculate · Variables &amp; memory</option>
+                <option value="mode:constants">Scientific constants</option>
+                <option value="mode:conversions">Unit conversions</option>
+                <option value="degrees">Setup · Degrees</option>
+                <option value="radians">Setup · Radians</option>
+                <option value="gradians">Setup · Gradians</option>
+                <option value="format-decimal">Setup · Decimal result</option>
+                <option value="format-engineering">Setup · Engineering result</option>
+              </select>
+            </div>
+            <div class="keycap">
+              <button type="button" class="calculator-button action-button" data-action="power-on" aria-label="Clear and return to Calculate">ON</button>
+            </div>
+            <div class="keycap">
+              <select id="option-menu" class="calculator-button key-menu-select function-button" data-key-menu aria-label="OPTN">
+                <option value="">OPTN ▾</option>
+                <option value="mode:calculus">Calculus and SOLVE</option>
+                <option value="mode:matrix">Matrix operations</option>
+                <option value="mode:vector">Vector operations</option>
+                <option value="mode:statistics">Statistics and regression</option>
+                <option value="sinh">Hyperbolic sine</option>
+                <option value="cosh">Hyperbolic cosine</option>
+                <option value="tanh">Hyperbolic tangent</option>
+                <option value="gcd">Greatest common divisor</option>
+                <option value="lcm">Least common multiple</option>
+                <option value="mode:variables">Variables and memory</option>
+              </select>
+            </div>
+            <div class="keycap has-alternates">
+              <button type="button" class="calculator-button action-button" data-action="variables" aria-label="Calculate with variables">CALC</button>
+              <select class="alternate-select" data-key-menu aria-label="Alternate functions for Calculate with variables">
+                <option value="">▾</option>
+                <option value="mode:calculus:solve">SOLVE an equation</option>
+                <option value="equals">Evaluate current expression</option>
+                <option value="equation-sign">Equation sign =</option>
+              </select>
+            </div>
+            <div class="keycap has-alternates">
+              <button type="button" class="calculator-button function-button" data-action="integral" aria-label="Definite integral">∫</button>
+              <select class="alternate-select" data-key-menu aria-label="Alternate functions for Definite integral">
+                <option value="">▾</option>
+                <option value="mode:calculus:derivative">Numerical derivative d/dx</option>
+              </select>
+            </div>
+            <div class="keycap has-alternates">
+              <button type="button" class="calculator-button constant-button" data-action="variable-x" aria-label="Insert x">x</button>
+              <select class="alternate-select" data-key-menu aria-label="Alternate functions for Insert x">
+                <option value="">▾</option>
+                <option value="mode:calculus:sum">Summation Σ</option>
+                <option value="mode:calculus:product">Product Π</option>
+              </select>
+            </div>
+          </div>
+          <div id="scientific-keypad" class="calculator-keypad scientific-keypad fx-function-keypad" role="group" aria-label="Scientific functions">
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button function-button" data-action="fraction" aria-label="Fraction">a/b</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Fraction">
+                  <option value="">▾</option>
+                  <option value="mixed-fraction">Mixed fraction</option>
+                  <option value="percent">Percent</option>
+                  <option value="mode:ratio">Ratio solver</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button function-button" data-action="square-root" aria-label="Square root">√</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Square root">
+                  <option value="">▾</option>
+                  <option value="cube-root">Cube root ∛</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button function-button" data-action="square" aria-label="Square">x<sup>2</sup></button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Square">
+                  <option value="">▾</option>
+                  <option value="cube">Cube x³</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button operator-button" data-action="power" aria-label="Power">x<sup>y</sup></button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Power">
+                  <option value="">▾</option>
+                  <option value="nth-root">Nth root root(value,n)</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button function-button" data-action="log-base" aria-label="Logarithm log(value,base)">log<sub>a</sub></button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Logarithm log(value,base)">
+                  <option value="">▾</option>
+                  <option value="power-ten">10 to a power</option>
+                  <option value="logarithm">Base-ten logarithm</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button function-button" data-action="natural-log" aria-label="Natural logarithm">ln</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Natural logarithm">
+                  <option value="">▾</option>
+                  <option value="exponential">e to a power</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button action-button" data-action="negative-sign" aria-label="Negative sign">(−)</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Negative sign">
+                  <option value="">▾</option>
+                  <option value="logarithm">Base-ten logarithm</option>
+                  <option value="var:A">Insert A</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button function-button" data-action="format-dms" aria-label="Degrees minutes seconds">° ′ ″</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Degrees minutes seconds">
+                  <option value="">▾</option>
+                  <option value="degree-to-radian">Degrees to radians</option>
+                  <option value="radian-to-degree">Radians to degrees</option>
+                  <option value="var:B">Insert B</option>
+                  <option value="factorize">Prime factorization</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button function-button" data-action="reciprocal" aria-label="Reciprocal">x<sup>−1</sup></button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Reciprocal">
+                  <option value="">▾</option>
+                  <option value="factorial">Factorial n!</option>
+                  <option value="var:C">Insert C</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button function-button" data-action="sine" aria-label="sin">sin</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for sin">
+                  <option value="">▾</option>
+                  <option value="arcsine">Inverse sine asin(</option>
+                  <option value="sinh">Hyperbolic sine</option>
+                  <option value="asinh">Inverse hyperbolic sine</option>
+                  <option value="var:D">Insert D</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button function-button" data-action="cosine" aria-label="cos">cos</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for cos">
+                  <option value="">▾</option>
+                  <option value="arccosine">Inverse cosine acos(</option>
+                  <option value="cosh">Hyperbolic cosine</option>
+                  <option value="acosh">Inverse hyperbolic cosine</option>
+                  <option value="var:E">Insert E</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button function-button" data-action="tangent" aria-label="tan">tan</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for tan">
+                  <option value="">▾</option>
+                  <option value="arctangent">Inverse tangent atan(</option>
+                  <option value="tanh">Hyperbolic tangent</option>
+                  <option value="atanh">Inverse hyperbolic tangent</option>
+                  <option value="var:F">Insert F</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button action-button" data-action="store-menu" aria-label="Store or recall a variable">STO</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Store or recall a variable">
+                  <option value="">▾</option>
+                  <option value="store:A">Store current value in A</option>
+                  <option value="store:B">Store current value in B</option>
+                  <option value="store:C">Store current value in C</option>
+                  <option value="store:D">Store current value in D</option>
+                  <option value="store:E">Store current value in E</option>
+                  <option value="store:F">Store current value in F</option>
+                  <option value="store:x">Store current value in x</option>
+                  <option value="store:y">Store current value in y</option>
+                  <option value="store:M">Store current value in M</option>
+                  <option value="mode:variables">View / edit variables</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button action-button" data-action="format-engineering" aria-label="Engineering notation">ENG</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Engineering notation">
+                  <option value="">▾</option>
+                  <option value="format-decimal">Decimal notation</option>
+                  <option value="format-engineering">Engineering notation</option>
+                  <option value="mode:complex">Complex number tools</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button action-button" data-action="open-parenthesis" aria-label="Open parenthesis">(</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Open parenthesis">
+                  <option value="">▾</option>
+                  <option value="absolute">Absolute value</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button action-button" data-action="close-parenthesis" aria-label="Close parenthesis">)</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Close parenthesis">
+                  <option value="">▾</option>
+                  <option value="comma">Comma for function arguments</option>
+                  <option value="var:x">Insert x</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button action-button" data-action="format-fraction" aria-label="Toggle decimal and fraction approximation">S↔D</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Toggle decimal and fraction approximation">
+                  <option value="">▾</option>
+                  <option value="format-mixed">Mixed fraction approximation</option>
+                  <option value="format-decimal">Decimal result</option>
+                  <option value="var:y">Insert y</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button action-button" data-action="memory-add" aria-label="Add to memory M">M+</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Add to memory M">
+                  <option value="">▾</option>
+                  <option value="memory-subtract">Subtract from memory M</option>
+                  <option value="var:M">Recall M</option>
+                  <option value="memory-clear">Clear M</option>
+                </select>
+              </div>
+          </div>
+          <div id="keypad" class="calculator-keypad fx-number-keypad" role="group" aria-label="Numbers and arithmetic">
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button number-button" data-value="7">7</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for 7">
+                  <option value="">▾</option>
+                  <option value="mode:constants">Scientific constants</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button number-button" data-value="8">8</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for 8">
+                  <option value="">▾</option>
+                  <option value="mode:conversions">Unit conversions</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button number-button" data-value="9">9</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for 9">
+                  <option value="">▾</option>
+                  <option value="reset-app">Reset calculator and tools</option>
+                  <option value="memory-clear-all">Clear variables</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button action-button" data-action="backspace" aria-label="Delete previous character">DEL</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Delete previous character">
+                  <option value="">▾</option>
+                  <option value="undo">Undo edit</option>
+                  <option value="redo">Redo edit</option>
+                  <option value="toggle-overwrite">Toggle insert / overwrite</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button action-button" data-action="clear" aria-label="All clear">AC</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for All clear">
+                  <option value="">▾</option>
+                  <option value="power-off">OFF · sleep calculator</option>
+                  <option value="clear">Clear current input</option>
+                  <option value="reset-app">Reset calculator and tools</option>
+                </select>
+              </div>
+              <div class="keycap">
+                <button type="button" class="calculator-button number-button" data-value="4">4</button>
+              </div>
+              <div class="keycap">
+                <button type="button" class="calculator-button number-button" data-value="5">5</button>
+              </div>
+              <div class="keycap">
+                <button type="button" class="calculator-button number-button" data-value="6">6</button>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button operator-button" data-action="multiply" aria-label="Multiply">×</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Multiply">
+                  <option value="">▾</option>
+                  <option value="permutation">Permutations nPr(n,r)</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button operator-button" data-action="divide" aria-label="Divide">÷</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Divide">
+                  <option value="">▾</option>
+                  <option value="combination">Combinations nCr(n,r)</option>
+                </select>
+              </div>
+              <div class="keycap">
+                <button type="button" class="calculator-button number-button" data-value="1">1</button>
+              </div>
+              <div class="keycap">
+                <button type="button" class="calculator-button number-button" data-value="2">2</button>
+              </div>
+              <div class="keycap">
+                <button type="button" class="calculator-button number-button" data-value="3">3</button>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button operator-button" data-action="add" aria-label="Add">+</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Add">
+                  <option value="">▾</option>
+                  <option value="mode:complex:polar">Polar coordinates Pol(x,y)</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button operator-button" data-action="subtract" aria-label="Subtract">−</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Subtract">
+                  <option value="">▾</option>
+                  <option value="mode:complex:rectangular">Rectangular coordinates Rec(r,θ)</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button number-button" data-value="0">0</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for 0">
+                  <option value="">▾</option>
+                  <option value="round">Round round(value,places)</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button number-button" data-action="decimal" aria-label="Decimal point">.</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Decimal point">
+                  <option value="">▾</option>
+                  <option value="random">Random number</option>
+                  <option value="random-integer">Random integer randint(a,b)</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button function-button" data-action="scientific-exponent" aria-label="Multiply by a power of ten">×10<sup>x</sup></button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Multiply by a power of ten">
+                  <option value="">▾</option>
+                  <option value="pi">Pi π</option>
+                  <option value="euler">Euler's number e</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button constant-button" data-action="answer" aria-label="Previous answer">Ans</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Previous answer">
+                  <option value="">▾</option>
+                  <option value="percent">Percent</option>
+                  <option value="previous-answer">Previous answer before Ans</option>
+                </select>
+              </div>
+              <div class="keycap has-alternates">
+                <button type="button" class="calculator-button equals-button" data-action="equals" aria-label="Calculate">=</button>
+                <select class="alternate-select" data-key-menu aria-label="Alternate functions for Calculate">
+                  <option value="">▾</option>
+                  <option value="format-decimal">Decimal result</option>
+                  <option value="format-fraction">Fraction approximation</option>
+                </select>
+              </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Help stays outside the calculator so its case keeps a 1:2 aspect ratio. -->
+      <div class="calculator-notes">
+        <p id="expression-help" class="calculator-help">
+          Type directly or use the keys. Choose a mode with MENU; use the small dropdown on a key for its alternate functions.
+          Fill the highlighted template, move with the arrow keys, and press =. In data tables, = enters a value and advances.
+        </p>
+        <p id="calculator-help" class="calculator-help example-help">
+          Try <code>1+2*90+atan(1/2)</code>. Choose DEG, RAD, or GRAD before calculating.
+          Use parentheses to group calculations. % divides by 100.
+        </p>
+      </div>
+    </main>
+  </body>
+</html>

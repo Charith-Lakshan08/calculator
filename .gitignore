@@ -1,0 +1,21 @@
+# macOS metadata
+.DS_Store
+._*
+
+# Local editor and assistant settings
+.vscode/
+.idea/
+.codex/
+
+# Private environment files and keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.aws/
+
+# Generated dependencies, test output, and logs
+node_modules/
+coverage/
+*.log
