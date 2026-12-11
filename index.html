@@ -1,17 +1,44 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <!-- Page metadata and browser-tab title. -->
+    <!-- Page metadata: describe the page and identify its preferred public URL. -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Scientific Calculator</title>
+    <title>Online Calculator | Arithmetic, Fractions &amp; Scientific Math</title>
+    <meta name="description" content="Use this free online calculator for arithmetic, fractions, powers, roots and trigonometry. Enter expressions with your keyboard or the on-screen keys.">
+    <link rel="canonical" href="https://charithlakshanwickramasinghe-code.github.io/calculator/">
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
+
+    <!-- App identity and browser colour; the existing website metadata stays separate. -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#14233e">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-title" content="InfiniCalc">
+
+    <!-- Open Graph metadata supplies a title, description and image when shared. -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Online Calculator | Arithmetic, Fractions &amp; Scientific Math">
+    <meta property="og:description" content="Use this free online calculator for arithmetic, fractions, powers, roots and trigonometry. Enter expressions with your keyboard or the on-screen keys.">
+    <meta property="og:url" content="https://charithlakshanwickramasinghe-code.github.io/calculator/">
+    <meta property="og:site_name" content="Scientific Calculator">
+    <meta property="og:image" content="https://charithlakshanwickramasinghe-code.github.io/calculator/assets/calculator-preview.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Scientific Calculator: arithmetic, fractions, roots and trigonometry, with a blue calculator illustration.">
 
     <!-- Load numerical helpers, expression parsing, natural display, then LCD workflows. -->
     <link rel="stylesheet" href="style.css">
+    <!-- Installed-app overrides; browser tabs keep the existing website styles. -->
+    <link id="pwa-styles" rel="stylesheet" href="pwa.css" media="(display-mode: standalone)">
     <script src="math-tools.js" defer></script>
     <script src="script.js" defer></script>
     <script src="math-display.js" defer></script>
     <script src="advanced-tools.js" defer></script>
+    <script src="app-version.js" defer></script>
+    <script src="calculator-session.js" defer></script>
+    <!-- Offline setup is independent of the shared calculator scripts. -->
+    <script src="pwa.js" defer></script>
   </head>
   <body>
     <!-- Main page content and visible heading. -->
@@ -19,7 +46,7 @@
       <header class="page-header">
         <div class="header-copy">
           <h1 id="calculator-heading">Scientific <span class="heading-accent">Calculator</span></h1>
-          <p>Enter the full expression, then press <kbd class="equals-hint">=</kbd>.</p>
+          <p>A free online calculator for arithmetic, fractions and scientific math. Enter an expression, then press <kbd class="equals-hint">=</kbd>.</p>
         </div>
         <!-- Decorative math tiles; the heading already provides the accessible name. -->
         <div class="header-art" aria-hidden="true">
@@ -28,6 +55,28 @@
           <span class="header-symbol header-symbol-tertiary">√</span>
         </div>
       </header>
+
+      <!-- Website-only installation help; the installed app hides this panel. -->
+      <div id="app-install" class="app-install">
+        <p id="app-install-help">Install the InfiniCalc web app for quick access. Offline use is available after its first download finishes in a supported browser.</p>
+        <button id="download-app" class="install-button" type="button" aria-describedby="app-install-help" aria-haspopup="dialog" aria-controls="install-dialog">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"></path>
+          </svg>
+          <span>Download App</span>
+        </button>
+        <p id="install-status" class="install-status" role="status" aria-live="polite" aria-atomic="true"></p>
+      </div>
+
+      <!-- Updates stay optional; this notice never takes keyboard focus. -->
+      <aside id="app-update" class="app-update" aria-labelledby="app-update-heading" hidden>
+        <h2 id="app-update-heading">InfiniCalc update available</h2>
+        <p id="app-update-message" role="status" aria-live="polite"></p>
+        <div class="app-update-actions">
+          <button id="app-update-now" class="app-update-button" type="button">Update Now</button>
+          <button id="app-update-later" class="app-update-button app-update-secondary" type="button">Later</button>
+        </div>
+      </aside>
 
       <!-- The calculator groups the display and keypad together. -->
       <section id="calculator" class="calculator" aria-labelledby="calculator-heading" aria-describedby="calculator-help">
@@ -40,6 +89,10 @@
             <button id="gradians-button" type="button" class="calculator-button mode-button" data-action="gradians" aria-label="Gradians (GRAD)" aria-pressed="false">GRAD</button>
           </div>
         </div>
+
+        <!-- TEMPORARY PWA UPDATE TEST: remove this block after testing. -->
+        <div id="pwa-update-test-label" class="lcd-title">PWA Update Test – Version 2</div>
+        <!-- END TEMPORARY PWA UPDATE TEST -->
 
         <!-- Edit the entire expression; the answer appears separately after equals. -->
         <div id="expression-screen" class="display-panel">
@@ -485,17 +538,109 @@
 
       </section>
 
-      <!-- Help stays outside the calculator so its case keeps a 1:2 aspect ratio. -->
+      <!-- Visible guidance helps visitors and search engines understand the page. -->
+      <!-- Keep it outside the calculator so the case retains its 1:2 aspect ratio. -->
       <div class="calculator-notes">
-        <p id="expression-help" class="calculator-help">
-          Type directly or use the keys. Choose a mode with MENU; use the small dropdown on a key for its alternate functions.
-          Fill the highlighted template, move with the arrow keys, and press =. In data tables, = enters a value and advances.
-        </p>
-        <p id="calculator-help" class="calculator-help example-help">
-          Try <code>1+2*90+atan(1/2)</code>. Choose DEG, RAD, or GRAD before calculating.
-          Use parentheses to group calculations. % divides by 100.
+        <section aria-labelledby="usage-heading">
+          <h2 id="usage-heading">How to use the calculator</h2>
+          <p id="expression-help" class="calculator-help">
+            Type directly or use the on-screen keys. Choose a mode with MENU;
+            use a key's small dropdown for its alternate functions.
+          </p>
+          <ol>
+            <li>Enter the full expression. Use parentheses to group calculations.</li>
+            <li>For fractions, roots and other templates, fill the highlighted slot and move between slots with the arrow keys.</li>
+            <li>Press <kbd>=</kbd> to calculate. In data tables, <kbd>=</kbd> enters a value and advances to the next cell.</li>
+          </ol>
+          <p class="calculator-help">
+            Use <kbd>DEL</kbd> to remove a character, <kbd>AC</kbd> to clear the current entry,
+            and <kbd>Ans</kbd> to reuse the previous answer.
+          </p>
+        </section>
+
+        <section aria-labelledby="operations-heading">
+          <h2 id="operations-heading">Supported mathematical operations</h2>
+          <ul>
+            <li>Basic arithmetic: addition, subtraction, multiplication and division, including decimals and fractions.</li>
+            <li>Powers and roots: squares, exponents, square roots and other roots.</li>
+            <li>Scientific functions: sine, cosine, tangent, inverse trigonometry and logarithms.</li>
+          </ul>
+          <p class="calculator-help">
+            Existing MENU modes also support equations, matrices and statistics.
+            Select DEG, RAD or GRAD to match the angle units in your calculation.
+          </p>
+        </section>
+
+        <section aria-labelledby="examples-heading">
+          <h2 id="examples-heading">Calculation examples</h2>
+          <p class="calculator-help">Try typing these expressions in Calculate mode:</p>
+          <ul class="calculation-examples">
+            <li>Grouped arithmetic: <code>(12+8)*3</code> = <strong>60</strong>.</li>
+            <li>Fractions: <code>1/2+1/4</code> = <strong>0.75</strong>.</li>
+            <li>Square root: <code>sqrt(81)</code> = <strong>9</strong>.</li>
+            <li>Trigonometry in DEG mode: <code>sin(30)</code> = <strong>0.5</strong>.</li>
+          </ul>
+          <p id="calculator-help" class="calculator-help">
+            Use <code>*</code> for multiplication and <code>/</code> for division when typing.
+            The <code>%</code> operator divides its value by 100; for example, <code>10%</code> = 0.1.
+          </p>
+        </section>
+        <p class="app-version">InfiniCalc <span id="app-version"></span>
+          <button id="app-update-review" class="app-update-button app-update-secondary app-update-review" type="button" hidden>Review update</button>
         </p>
       </div>
     </main>
+    <!-- The browser provides modal focus handling; no installation starts here. -->
+    <dialog id="install-dialog" class="install-dialog" aria-labelledby="install-dialog-heading" aria-describedby="install-dialog-summary">
+      <div class="install-dialog-heading">
+        <h2 id="install-dialog-heading">Install InfiniCalc</h2>
+        <button id="install-close" class="install-close" type="button" autofocus>Close</button>
+      </div>
+      <p id="install-dialog-summary">Your browser is not offering an in-page installation prompt right now. InfiniCalc installs from your browser and can work offline after its first download finishes.</p>
+      <label for="install-platform">Show instructions for</label>
+      <select id="install-platform" class="install-platform">
+        <option value="ios">iPhone or iPad (Safari)</option>
+        <option value="android">Android</option>
+        <option value="mac">Mac (Safari)</option>
+        <option value="desktop">Brave, Chrome or Edge on a computer</option>
+        <option value="other">Another browser</option>
+      </select>
+      <div data-install-guide="ios">
+        <ol>
+          <li>Open this same page in <strong>Safari</strong> on your iPhone or iPad.</li>
+          <li>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. You may need to choose View More first.</li>
+          <li>Turn on <strong>Open as Web App</strong> if that option appears.</li>
+          <li>Check the InfiniCalc name and icon, then tap <strong>Add</strong>.</li>
+        </ol>
+      </div>
+      <div data-install-guide="android" hidden>
+        <ol>
+          <li>In Chrome or Brave, open the main menu (⋮). In Edge or another browser, open its main menu.</li>
+          <li>Choose <strong>Install app</strong> or <strong>Add to Home screen</strong> if offered.</li>
+          <li>Confirm the InfiniCalc name and icon, then choose <strong>Install</strong> or <strong>Add</strong>.</li>
+        </ol>
+        <p>A shortcut may open a browser tab instead of an installed app. Available options depend on your browser.</p>
+      </div>
+      <div data-install-guide="mac" hidden>
+        <ol>
+          <li>Open this page in Safari on <strong>macOS Sonoma 14 or later</strong>.</li>
+          <li>Choose <strong>File → Add to Dock</strong>, or Share → Add to Dock if offered.</li>
+          <li>Check the InfiniCalc name and icon, then choose <strong>Add</strong>.</li>
+        </ol>
+        <p>If Add to Dock is unavailable, you can keep using the website.</p>
+      </div>
+      <div data-install-guide="desktop" hidden>
+        <ol>
+          <li>Look for an installation icon in the address bar or open the browser's main menu.</li>
+          <li>In Brave or Chrome, look for <strong>Install app</strong> or <strong>Install page as app</strong>. In Edge, look under <strong>Apps</strong> for an installation option, if available.</li>
+          <li>Follow the browser's confirmation steps. Menu names and availability can vary.</li>
+        </ol>
+      </div>
+      <div data-install-guide="other" hidden>
+        <p>Check your browser's menu for an installation or Add to Home Screen option. Some browsers offer only a bookmark or shortcut, and some do not support app installation.</p>
+        <p>You can continue using InfiniCalc as a website when installation is unavailable.</p>
+      </div>
+      <p class="install-offline-note">Open the installed app online and allow its first download to finish before testing offline use. No App Store redirect or executable download is needed.</p>
+    </dialog>
   </body>
 </html>

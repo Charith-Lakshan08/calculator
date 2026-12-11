@@ -1,0 +1,223 @@
+/* This stylesheet is enabled by the link's standalone display-mode query.
+   pwa.js enables the same file for older iOS Home Screen applications. */
+
+/* 1. Use the available screen while keeping controls outside device cutouts. */
+.app-install {
+  display: none;
+}
+
+/* Keep the installed app's existing key spacing when the website narrows gaps. */
+@media (max-width: 25rem) {
+  .control-keypad {
+    column-gap: 0.375rem;
+  }
+}
+
+html {
+  background-color: var(--color-page);
+}
+
+body {
+  display: block;
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
+  padding: 0.5rem 0.75rem 1.5rem;
+  padding-top: calc(0.5rem + env(safe-area-inset-top, 0px));
+  padding-right: calc(0.75rem + env(safe-area-inset-right, 0px));
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  padding-left: calc(0.75rem + env(safe-area-inset-left, 0px));
+  background-attachment: scroll;
+}
+
+main {
+  width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+/* 2. Keep the familiar casing and colours; let content determine its height.
+   The page scrolls vertically instead of squeezing or hiding calculator keys. */
+.page-header {
+  display: block;
+  margin-bottom: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+#calculator-heading {
+  font-size: clamp(1.25rem, 4vw, 1.75rem);
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+.page-header p,
+.header-art {
+  display: none;
+}
+
+.calculator {
+  --key-height: clamp(2.75rem, 7vw, 3.5rem);
+  --button-depth: 0.25rem;
+  --keypad-row-gap: 0.625rem;
+  aspect-ratio: auto;
+  height: auto;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  border-width: 4px;
+}
+
+.calculator-toolbar {
+  gap: 0.5rem;
+}
+
+.angle-controls .mode-button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  font-size: 0.75rem;
+}
+
+/* 3. Keep long expressions and data scrolling inside their own display area. */
+.display-panel {
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 10rem;
+  padding: 0.625rem;
+}
+
+.math-expression,
+.lcd-context,
+.result-row {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.math-expression {
+  flex: 0 0 auto;
+  min-height: 3.5rem;
+  font-size: clamp(1.25rem, 4vw, 1.75rem);
+}
+
+.lcd-context {
+  max-height: 16rem;
+  max-height: min(40svh, 16rem);
+}
+
+.lcd-menu-row {
+  min-height: 2.75rem;
+  padding: 0.625rem 0.5rem;
+  font-size: 1rem;
+}
+
+.lcd-grid {
+  font-size: 0.875rem;
+}
+
+.lcd-grid th,
+.lcd-grid td {
+  height: 2.75rem;
+  padding: 0.375rem 0.25rem;
+}
+
+.calculator-display {
+  font-size: clamp(1.5rem, 5vw, 2.25rem);
+}
+
+/* The native editor remains available to assistive technology and keyboards.
+   Its font size avoids small-input focus zoom; pinch zoom remains available. */
+.lcd-source {
+  font-size: 1rem;
+}
+
+.display-panel:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* 4. Preserve the scientific/basic key order and enlarge touch controls.
+   Alternate menus get their own row, rather than covering a primary key. */
+.keycap {
+  align-content: start;
+  gap: 0.375rem;
+}
+
+/* Wider controls keep SHIFT/ALPHA/MENU labels readable. The visual order
+   follows the existing DOM and Tab order; scientific/number grids stay intact. */
+.control-keypad {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.control-keypad > .keycap:nth-child(-n + 2),
+.control-keypad > .keycap:nth-last-child(-n + 2) {
+  grid-column: span 2;
+}
+
+.calculator-button {
+  min-height: 2.75rem;
+  font-size: 1.125rem;
+  touch-action: auto;
+}
+
+.control-keypad .keycap > button,
+.fx-function-keypad .calculator-button,
+.key-menu-select {
+  font-size: 1rem;
+}
+
+.has-alternates > .calculator-button {
+  padding: 0.25rem;
+}
+
+.alternate-select {
+  position: static;
+  width: 100%;
+  height: 2rem;
+  min-height: 2rem;
+  padding: 0.125rem;
+  border: 1px solid var(--color-border);
+  font-size: 1rem;
+  line-height: 1.25;
+  touch-action: auto;
+}
+
+.navigation-pad {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: minmax(2.75rem, auto);
+  min-height: 0;
+  gap: 0.375rem;
+  padding: 0.375rem;
+  border-radius: 0.875rem;
+}
+
+.navigation-pad .nav-button {
+  grid-area: auto;
+  min-height: 2.75rem;
+  font-size: 1rem;
+}
+
+.nav-centre {
+  display: none;
+}
+
+.calculator-notes {
+  margin-top: 1.5rem;
+}
+
+/* 5. Reduce decorative spacing on short landscape screens, keeping all keys
+   and normal page scrolling. No fixed height, rotation lock or hidden overflow. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .page-header {
+    margin-bottom: 0.5rem;
+    padding-block: 0.5rem;
+  }
+
+  .display-panel {
+    min-height: 8rem;
+  }
+
+  .lcd-context {
+    max-height: 10rem;
+    max-height: min(35svh, 10rem);
+  }
+}

@@ -1,6 +1,7 @@
 // Run: node tests/calculator.test.mjs
 // Verify the physical keypad workflow rather than the removed web forms.
 import { createApp, TestEvent, assert } from './dom-fixture.mjs';
+import { Script, createContext } from 'node:vm';
 let count=0;const failures=[];
 function test(name,fn){count++;try{fn();}catch(error){failures.push({name,message:String(error.message).slice(0,500)});}}
 function near(a,b,t=1e-8){assert.ok(Math.abs(a-b)<=t*Math.max(1,Math.abs(b)),a+' != '+b);}
@@ -73,5 +74,72 @@ test('conversions use the number already entered',()=>{const c=createApp();c.fil
 const scalarCases=[['2+3*4',14],['(2+3)*4',20],['2^3^2',512],['-2^2',-4],['(-2)^2',4],['2^-3',.125],['2π',2*Math.PI],['6/2(1+2)',1],['sin(30)',.5],['cos(90)',0],['atan(1/2)',26.56505117707799],['log(100)',2],['log(8,2)',3],['ln(exp(2))',2],['root(-8,3)',-2],['ncr(5,2)',10],['npr(5,2)',20],['round(1.234,2)',1.23],['gcd(12,18)',6],['lcm(12,18)',36],['0!+5!',121],['1e-7+2e-7',3e-7],['0.1+0.2',.3],['(-3)³',-27],['min(3,1,2)+max(3,1,2)',4],['sqrt(16)+cbrt(-8)',2],['sin⁻¹(.5)',30],['200+10%',200.1],['1+2*90+atan(1/2)',207.56505117707799]];
 for(const [expression,expected] of scalarCases)test('scalar '+expression,()=>near(evaluate(createApp(),expression),expected));
 test('parser rejects JavaScript and invalid templates',()=>{const c=createApp();for(const expression of ['alert(1)','Math.random()','1;2','constructor(1)','integral(x,0)','diff(x,0,1)','frac(1,2,3)'])assert.throws(()=>evaluate(c,expression),expression);});
+// IC-01: representable results must not fail because an intermediate overflows.
+for(const [expression,expected] of [
+  ['mean(1e308,1e308)',1e308],
+  ['mean(-1e308,-1e308)',-1e308],
+  ['mean(1e308,-1e308)',0],
+  ['mean(1e-300,1e-300)',1e-300],
+  ['mean(5e-324,5e-324)',Number.MIN_VALUE],
+  ['mean(1e308,-1e308,3)',1],
+  ['mean(0,0)',0],
+  ['round(1e308,2)',1e308],
+  ['round(-1e308,12)',-1e308],
+  ['round(-1.25,1)',-1.2],
+  ['round(1234,-2)',1200]
+])test('IC-01 '+expression,()=>{
+  const actual=evaluate(createApp(),expression);
+  assert.ok(Number.isFinite(actual));
+  if(expected===0||Math.abs(expected)<1e-290)assert.equal(actual,expected);
+  else assert.ok(Math.abs(actual/expected-1)<1e-12);
+});
+test('IC-01 invalid rounding precision still reports an error',()=>assert.throws(()=>evaluate(createApp(),'round(1,13)'),/whole-number place/));
+test('IC-01 a genuinely overflowing sum still reports an error',()=>assert.throws(()=>evaluate(createApp(),'sum(1e308,1e308)'),/out of range/));
+for(const [expression,expected] of [
+  ['mean(1,1,10)',4], ['mean(2,4,9)',5], ['mean(2,5,5)',4]
+])test('IC-01 exact Base-N '+expression,()=>{
+  const app=createApp();mode(app,'base');
+  assert.equal(evaluate(app,expression),expected);
+});
+
+// IC-02: bound the whole calculation, while preserving ordinary numerical work.
+for(const expression of [
+  'sumx(sumx(x,1,5000),1,5000)',
+  'integral(sumx(sumx(x,1,5000),1,5000),0,1)',
+  'diff(sumx(sumx(x,1,5000),1,5000),1)'
+])test('IC-02 shared work limit '+expression,()=>{
+  const app=createApp();
+  const context=createContext({run:()=>evaluate(app,expression)});
+  // A broken work limit must not hang the test runner. A VM timeout does not
+  // count as success: the calculator must throw its own explanatory error.
+  assert.throws(()=>new Script('run()').runInContext(context,{timeout:1000}),/calculation is too complex/);
+});
+test('IC-02 the supported 5001-term sum still completes',()=>{
+  const n=5001;
+  assert.equal(evaluate(createApp(),'sumx(x²,1,5001)'),n*(n+1)*(2*n+1)/6);
+});
+test('IC-02 affordable nested sums still calculate normally',()=>assert.equal(evaluate(createApp(),'sumx(sumx(x,1,10),1,10)'),550));
+test('IC-02 each independent expression receives a fresh work budget',()=>{
+  const app=createApp();
+  for(let i=0;i<4;i++)assert.equal(evaluate(app,'sumx(x,1,5001)'),12507501);
+});
+test('IC-02 an expensive expression reports an error and the next calculation recovers',()=>{
+  const app=createApp();enter(app,'sumx(sumx(x,1,5000),1,5000)');
+  assert.match(app.result(),/calculation is too complex/);
+  enter(app,'integral(x²,0,1)');near(Number(app.result()),1/3);
+});
+test('IC-02 SOLVE shares one budget across its numerical samples',()=>{
+  const app=createApp();app.fill('expression','sumx(x,1,5001)-x');app.tools.solve();
+  new Script('run()').runInContext(createContext({run:()=>app.click('equals')}),{timeout:1000});
+  assert.match(app.result(),/calculation is too complex/);
+});
+test('IC-02 a function table shares one budget across its rows',()=>{
+  const app=createApp();mode(app,'table');
+  new Script('run()').runInContext(createContext({run:()=>{
+    for(const value of ['sumx(x,1,5001)','',0,5,1])enter(app,String(value));
+  }}),{timeout:1000});
+  assert.match(app.result(),/calculation is too complex/);
+});
+
 console.log(JSON.stringify({suite:'physical display and keypad workflows',tests:count,passed:count-failures.length,failures},null,2));
 if(failures.length)throw new Error('Calculator tests failed.');

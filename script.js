@@ -8,6 +8,7 @@ const gradiansButton = document.getElementById("gradians-button");
 const buttons = document.querySelectorAll("button.calculator-button");
 
 const MAX_EXPRESSION_LENGTH = 1000;
+const MAX_EVALUATION_STEPS = 50000;
 const operatorSymbols = { add: "+", subtract: "-", multiply: "*", divide: "/", power: "^" };
 const functionNames = {
   sine: "sin", cosine: "cos", tangent: "tan",
@@ -340,6 +341,10 @@ function requireFinite(number) {
   return number;
 }
 
+function createEvaluationBudget() {
+  return { remaining: MAX_EVALUATION_STEPS };
+}
+
 function calculatePower(base, exponent) {
   if (base === 0 && exponent <= 0) {
     throw new Error("Zero needs a positive exponent.");
@@ -413,7 +418,14 @@ function calculateFunction(name, args, mode) {
     if (name === "min") return Math.min(...args);
     if (name === "max") return Math.max(...args);
     const sum = args.reduce((total, value) => total + value, 0);
-    return name === "mean" ? sum / args.length : sum;
+    if (name === "mean") {
+      // Keep ordinary arithmetic (including exact Base-N integer means).
+      // Scale only when the intermediate sum exceeds the numerical range.
+      if (Number.isFinite(sum)) return sum / args.length;
+      const scale = Math.max(...args.map(Math.abs));
+      return args.reduce((total, value) => total + value / scale, 0) / args.length * scale;
+    }
+    return sum;
   }
   const twoArguments = ["root", "ncr", "npr", "gcd", "lcm", "randint"];
   if ((twoArguments.includes(name) && args.length !== 2) ||
@@ -484,6 +496,9 @@ function calculateFunction(name, args, mode) {
     case "round": {
       const places = second === undefined ? 0 : second;
       if (!Number.isInteger(places) || Math.abs(places) > 12) throw new Error("Round to a whole-number place from -12 to 12.");
+      // An integer already has no decimal fraction to round. Avoid multiplying
+      // a very large integer by a decimal scale that would overflow.
+      if (places >= 0 && Number.isInteger(number)) return number;
       return Math.round(number * 10 ** places) / 10 ** places;
     }
     case "floor": return Math.floor(number);
@@ -547,8 +562,15 @@ function tokenize(text) {
 
 // 6. A small recursive-descent parser handles precedence and nested expressions.
 // Each function reads one level: sums -> products -> signs -> powers -> values.
-function evaluateExpression(text, mode, answer, variables = calculatorVariables) {
+function evaluateExpression(text, mode, answer, variables = calculatorVariables,
+    budget = createEvaluationBudget()) {
   const tokens = tokenize(text);
+  // Nested numerical callbacks share this object instead of starting over.
+  // Charge for expression size as well as the number of callback evaluations.
+  budget.remaining -= tokens.length;
+  if (budget.remaining < 0) {
+    throw new Error("This calculation is too complex. Use fewer terms or simpler nested functions.");
+  }
   let position = 0;
   let bracketDepth = 0;
   const names = SUPPORTED_FUNCTION_NAMES;
@@ -614,7 +636,7 @@ function evaluateExpression(text, mode, answer, variables = calculatorVariables)
         do { bounds.push(readSum()); } while (match(","));
         if (!match(")")) throw new Error("Close the template with ).");
         bracketDepth -= 1;
-        return checkedValue(AdvancedTools.boundFunction(token.value, body, bounds, mode, answer, variables));
+        return checkedValue(AdvancedTools.boundFunction(token.value, body, bounds, mode, answer, variables, budget));
       }
       const args = [];
       if (!match(")")) {

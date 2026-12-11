@@ -390,8 +390,20 @@ const AdvancedTools = {
       const start = this.value(v.start), end = this.value(v.end), step = this.value(v.step);
       const count = Math.floor((end - start) / step + 1e-12) + 1;
       if (step === 0 || count < 1 || count > 45) throw new Error("Use a step toward End and at most 45 rows.");
+      const budget = createEvaluationBudget();
       const rows = [];
-      for (let i=0;i<count;i++) { const x=start+i*step, row=[formatNumber(x)]; for (const formula of v.g ? [v.f,v.g] : [v.f]) { try { row.push(formatNumber(this.valueAt(formula,x))); } catch { row.push("Undefined"); } } rows.push(row); }
+      for (let i = 0; i < count; i += 1) {
+        const x = start + i * step, row = [formatNumber(x)];
+        for (const formula of v.g ? [v.f, v.g] : [v.f]) {
+          try { row.push(formatNumber(this.valueAt(formula, x, budget))); }
+          catch (error) {
+            // A domain error affects one cell; exhausted work stops the task.
+            if (budget.remaining < 0) throw error;
+            row.push("Undefined");
+          }
+        }
+        rows.push(row);
+      }
       this.phase="table"; this.tableView={title:"Table",rows,headers:v.g?["x","f(x)","g(x)"]:["x","f(x)"],index:0,back:open}; this.load(); this.drawTable();
     });
     open();
@@ -440,9 +452,16 @@ const AdvancedTools = {
     const parts=formula.split("=");if(parts.length>2)throw new Error("Use one equals sign.");
     const body=parts.length===2?"("+parts[0]+")-("+parts[1]+")":formula;
     this.entries("SOLVE · "+formula,[{key:"guess",label:"x = (starting value)",value:String(calculatorVariables.x||1)}],v=>{
-      const guess=this.value(v.guess),fn=x=>this.valueAt(body,x);
+      const budget = createEvaluationBudget();
+      const guess=this.value(v.guess),fn=x=>this.valueAt(body,x,budget);
       let lower=guess,upper=guess;fn(guess);
-      for(let i=0;i<20;i++){const radius=Math.max(1,Math.abs(guess))*2**i;try{fn(guess-radius);lower=guess-radius;}catch{}try{fn(guess+radius);upper=guess+radius;}catch{}}
+      for (let i = 0; i < 20; i += 1) {
+        const radius = Math.max(1, Math.abs(guess)) * 2 ** i;
+        try { fn(guess - radius); lower = guess - radius; }
+        catch (error) { if (budget.remaining < 0) throw error; }
+        try { fn(guess + radius); upper = guess + radius; }
+        catch (error) { if (budget.remaining < 0) throw error; }
+      }
       const root=ScientificMath.solveNumerically(fn,guess,lower,upper);calculatorVariables.x=root;
       this.results("SOLVE",[["x =",root],["L − R =",fn(root)]],()=>{this.expressionMode("calculate",true);this.load(formula);});
     },()=>{this.expressionMode("calculate",true);this.load(formula);});
@@ -473,9 +492,9 @@ const AdvancedTools = {
     const value=calculationCompleted&&typeof currentResult==="number"?currentResult:expressionInput.value?this.value(expressionInput.value):0;
     this.base=base;this.expressionMode("base",true);this.load(ScientificMath.baseOperation(String(value),"",10,"convert",0)[{2:"Binary",8:"Octal",10:"Decimal",16:"Hexadecimal"}[base]]);calculateEquals();
   },
-  valueAt(formula,x) { return this.scalarValue(evaluateExpression(formula,angleMode,lastAnswer,{...calculatorVariables,x})); },
-  boundFunction(name, body, args, mode, answer, variables) {
-    const fn=x=>this.scalarValue(evaluateExpression(body,mode,answer,{...variables,x}));
+  valueAt(formula,x,budget) { return this.scalarValue(evaluateExpression(formula,angleMode,lastAnswer,{...calculatorVariables,x},budget)); },
+  boundFunction(name, body, args, mode, answer, variables, budget) {
+    const fn=x=>this.scalarValue(evaluateExpression(body,mode,answer,{...variables,x},budget));
     args.forEach(value=>this.scalarValue(value));
     if(name==="diff"&&args.length===1)return ScientificMath.differentiateNumerically(fn,args[0]);
     if(name==="integral"&&args.length===2)return ScientificMath.integrateNumerically(fn,args[0],args[1]);

@@ -4,7 +4,8 @@ const vm = await import("node:vm");
 const assert = await import("node:assert/strict");
 const project = (await import("node:url")).fileURLToPath(new URL("../", import.meta.url));
 const appHTML = await fs.readFile(project + "index.html", "utf8");
-const appSources = await Promise.all(["math-tools.js","script.js","math-display.js","advanced-tools.js"].map(name=>fs.readFile(project+name,"utf8")));
+const appFiles = ["math-tools.js","script.js","math-display.js","advanced-tools.js","app-version.js","calculator-session.js"];
+const appSources = await Promise.all(appFiles.map(name=>fs.readFile(project+name,"utf8")));
 
 class TestEvent {
   constructor(type,options={}) {this.type=type;this.bubbles=Boolean(options.bubbles);this.defaultPrevented=false;Object.assign(this,options);}
@@ -123,8 +124,8 @@ function createDocument(html){
 function createApp(){
   const document=createDocument(appHTML);
   const context=vm.createContext({document,Event:TestEvent,console});
-  for(let i=0;i<appSources.length;i++)new vm.Script(appSources[i],{filename:["math-tools.js","script.js","math-display.js","advanced-tools.js"][i]}).runInContext(context);
-  new vm.Script("globalThis.api={math:ScientificMath,tools:AdvancedTools,mathDisplay:MathDisplay,evaluate:evaluateExpression,handle:handleButtonClick,variables:calculatorVariables,formatNumber,formatResult,storeVariable,acceptToolAnswer,getAnswer:()=>lastAnswer,actions:new Set([...Object.keys(functionNames),...Object.keys(postfixSymbols),...Object.keys(operatorSymbols)])};").runInContext(context);
+  for(let i=0;i<appSources.length;i++)new vm.Script(appSources[i],{filename:appFiles[i]}).runInContext(context);
+  new vm.Script("globalThis.api={session:InfiniCalcSession,math:ScientificMath,tools:AdvancedTools,mathDisplay:MathDisplay,evaluate:evaluateExpression,handle:handleButtonClick,variables:calculatorVariables,formatNumber,formatResult,storeVariable,acceptToolAnswer,getAnswer:()=>lastAnswer,actions:new Set([...Object.keys(functionNames),...Object.keys(postfixSymbols),...Object.keys(operatorSymbols)])};").runInContext(context);
   const api=context.api;
   const fill=(field,value)=>{if(typeof field==="string")field=document.getElementById(field);assert.ok(field,"Missing input");field.value=String(value);field.dispatchEvent(new TestEvent("input",{bubbles:true}));};
   const choose=(field,value)=>{if(typeof field==="string")field=document.getElementById(field);assert.ok(field,"Missing select");field.value=String(value);assert.notEqual(field.selectedIndex,-1,"No option "+value);field.dispatchEvent(new TestEvent("change",{bubbles:true}));};
