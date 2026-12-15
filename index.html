@@ -43,6 +43,14 @@
   <body>
     <!-- Main page content and visible heading. -->
     <main>
+      <!-- Installed-app chrome is hidden in browser tabs. Existing website UI stays below. -->
+      <header id="app-shell-header" class="app-shell-header" hidden>
+        <div class="app-brand"><span id="app-brand-mark" aria-hidden="true"></span><span>InfiniCalc</span></div>
+        <div id="app-angle-slot" class="app-angle-slot"></div>
+        <button id="app-update-shortcut" class="app-shell-button app-update-shortcut" type="button" hidden>Updates</button>
+        <button id="app-menu-open" class="app-shell-button app-menu-open" type="button" aria-label="Open application menu" aria-haspopup="dialog" aria-controls="app-menu-dialog"><span aria-hidden="true">⋮</span></button>
+        <span id="app-update-announcement" class="app-update-announcement" role="status" aria-live="polite"></span>
+      </header>
       <header class="page-header">
         <div class="header-copy">
           <h1 id="calculator-heading">Scientific <span class="heading-accent">Calculator</span></h1>
@@ -590,6 +598,36 @@
         </p>
       </div>
     </main>
+    <!-- App-only menu: the original help, alternate selectors and update controls
+         move here in standalone mode, retaining their existing event handlers. -->
+    <dialog id="app-menu-dialog" class="app-menu-dialog" aria-labelledby="app-menu-heading">
+      <div class="app-menu-titlebar">
+        <button id="app-menu-back" class="app-shell-button" type="button" hidden>Back</button>
+        <h2 id="app-menu-heading">Application menu</h2>
+        <button id="app-menu-close" class="app-shell-button" type="button" autofocus>Close</button>
+      </div>
+      <div id="app-menu-home" class="app-menu-home">
+        <button class="app-menu-item" type="button" data-app-panel="instructions">Instructions</button>
+        <button class="app-menu-item" type="button" data-app-panel="functions">More functions</button>
+        <button class="app-menu-item" type="button" data-app-panel="about">About InfiniCalc</button>
+        <button id="app-check-updates" class="app-menu-item" type="button" data-app-panel="updates">Check for Updates</button>
+      </div>
+      <section id="app-panel-instructions" class="app-menu-panel" hidden></section>
+      <section id="app-panel-functions" class="app-menu-panel" hidden>
+        <p>Choose an alternate function, then continue on the calculator.</p>
+        <div id="app-more-functions" class="app-more-functions"></div>
+      </section>
+      <section id="app-panel-about" class="app-menu-panel" hidden>
+        <p><strong>InfiniCalc</strong> is a scientific calculator with expression editing, scientific modes and offline operation after its initial download.</p>
+        <p>Use this menu for instructions, additional functions and application updates.</p>
+        <div id="app-about-version"></div>
+        <div id="app-about-marker"></div>
+      </section>
+      <section id="app-panel-updates" class="app-menu-panel" hidden>
+        <p id="app-manual-update-status" role="status" aria-live="polite"></p>
+        <div id="app-update-controls"></div>
+      </section>
+    </dialog>
     <!-- The browser provides modal focus handling; no installation starts here. -->
     <dialog id="install-dialog" class="install-dialog" aria-labelledby="install-dialog-heading" aria-describedby="install-dialog-summary">
       <div class="install-dialog-heading">

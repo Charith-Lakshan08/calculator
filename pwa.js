@@ -126,11 +126,258 @@
     };
   }
 
+  // 2. Installed-app shell. Move existing controls instead of duplicating math.
+  function setupStandaloneAppUI() {
+    const header = document.getElementById("app-shell-header");
+    const dialog = document.getElementById("app-menu-dialog");
+    const opener = document.getElementById("app-menu-open");
+    if (!header || !dialog || !opener) {
+      return { setMode() {}, setUpdateChecker() {} };
+    }
+    const notes = document.querySelector(".calculator-notes");
+    if (!notes) {
+      return { setMode() {}, setUpdateChecker() {} };
+    }
+    const closeButton = document.getElementById("app-menu-close");
+    const backButton = document.getElementById("app-menu-back");
+    const home = document.getElementById("app-menu-home");
+    const title = document.getElementById("app-menu-heading");
+    const actions = [...home.querySelectorAll("[data-app-panel]")];
+    const panels = [...dialog.querySelectorAll(".app-menu-panel")];
+    const more = document.getElementById("app-more-functions");
+    const shortcut = document.getElementById("app-update-shortcut");
+    const announcement = document.getElementById("app-update-announcement");
+    const manualStatus = document.getElementById("app-manual-update-status");
+    const checkButton = document.getElementById("app-check-updates");
+    const notice = document.getElementById("app-update");
+    const noticeMessage = document.getElementById("app-update-message");
+    const review = document.getElementById("app-update-review");
+    const help = document.getElementById("expression-help");
+    const originalHelp = help ? help.textContent : "";
+    const calculatorToolbar = document.querySelector(".calculator-toolbar");
+    const angleSlot = document.getElementById("app-angle-slot");
+    const moved = [];
+    const alternateListeners = [];
+    let active = false;
+    let updateChecker = null;
+    let viewportFrame = 0;
+    let currentPanel = "";
+    let logoLoaded = false;
+    let toolbarMarker = null;
+    const modalSupported = typeof dialog.showModal === "function";
+
+    function restoreToolbar() {
+      if (toolbarMarker) {
+        toolbarMarker.replaceWith(calculatorToolbar);
+        toolbarMarker = null;
+      }
+    }
+
+    function placeToolbar() {
+      const shortLandscape = typeof window.matchMedia === "function" && window.matchMedia("(min-width: 30rem) and (max-height: 32rem)").matches;
+      if (shortLandscape && calculatorToolbar && angleSlot) {
+        if (!toolbarMarker) {
+          toolbarMarker = document.createComment("InfiniCalc portrait toolbar position");
+          calculatorToolbar.before(toolbarMarker);
+        }
+        angleSlot.append(calculatorToolbar);
+      } else restoreToolbar();
+    }
+
+    function move(node, destination) {
+      if (!node || !destination) return;
+      const marker = document.createComment("InfiniCalc website position");
+      node.before(marker);
+      destination.append(node);
+      moved.push({ node, marker });
+    }
+
+    function updateViewport() {
+      viewportFrame = 0;
+      if (!active) return;
+      placeToolbar();
+      const viewport = window.visualViewport;
+      // Pinch zoom magnifies the current layout; it must not shrink its height.
+      if (viewport && Math.abs(viewport.scale - 1) > 0.05) return;
+      const height = viewport ? viewport.height : window.innerHeight;
+      document.documentElement.style.setProperty("--app-viewport-height", Math.round(height) + "px");
+    }
+
+    function queueViewport() {
+      if (active && !viewportFrame) viewportFrame = window.requestAnimationFrame(updateViewport);
+    }
+
+    function refreshUpdateIndicator() {
+      if (!active) return;
+      const visible = Boolean((notice && !notice.hidden) || (review && !review.hidden));
+      shortcut.hidden = !visible;
+      const text = visible && noticeMessage ? noticeMessage.textContent : "";
+      if (announcement.textContent !== text) announcement.textContent = text;
+    }
+
+    function showPanel(name = "") {
+      currentPanel = name;
+      home.hidden = Boolean(name);
+      panels.forEach(panel => { panel.hidden = panel.id !== "app-panel-" + name; });
+      backButton.hidden = !name;
+      title.textContent = name
+        ? actions.find(action => action.dataset.appPanel === name)?.textContent || "Application menu"
+        : "Application menu";
+      dialog.scrollTop = 0;
+    }
+
+    function openMenu(name = "") {
+      if (!active) return;
+      showPanel(name);
+      if (!dialog.open) {
+        if (modalSupported) dialog.showModal();
+        else {
+          dialog.setAttribute("open", "");
+          dialog.setAttribute("aria-modal", "true");
+          document.querySelector("main").setAttribute("inert", "");
+        }
+      }
+      closeButton.focus({ preventScroll: true });
+    }
+
+    function closeMenu(focusTarget = opener) {
+      if (dialog.open) {
+        if (modalSupported) dialog.close();
+        else {
+          dialog.removeAttribute("open");
+          dialog.removeAttribute("aria-modal");
+          document.querySelector("main").removeAttribute("inert");
+        }
+      }
+      if (active && focusTarget) focusTarget.focus({ preventScroll: true });
+    }
+
+    async function checkUpdates() {
+      openMenu("updates");
+      if (review && !review.hidden) review.click();
+      if (!updateChecker) {
+        manualStatus.textContent = "Update checks require a supported browser and a secure connection.";
+        return;
+      }
+      checkButton.disabled = true;
+      manualStatus.textContent = "Checking for updates…";
+      try {
+        const result = await updateChecker();
+        const messages = {
+          starting: "Offline setup is still starting. Try again shortly.",
+          offline: "You are offline. Connect to the internet to check for updates.",
+          checking: "An update check is already running.",
+          downloading: "An update is downloading. Keep the app online; it will be offered when ready.",
+          available: "An update is ready. Choose Update Now or Later below.",
+          checked: "Check completed. No update is ready to install.",
+          failed: "Could not check for updates. Your cached calculator remains available."
+        };
+        manualStatus.textContent = messages[result] || messages.failed;
+      } catch (error) {
+        manualStatus.textContent = "Could not check for updates. Your current calculator remains available.";
+      } finally {
+        checkButton.disabled = false;
+        refreshUpdateIndicator();
+      }
+    }
+
+    opener.addEventListener("click", () => openMenu());
+    closeButton.addEventListener("click", () => closeMenu());
+    backButton.addEventListener("click", () => {
+      const previous = currentPanel;
+      showPanel();
+      actions.find(action => action.dataset.appPanel === previous)?.focus();
+    });
+    actions.forEach(action => action.addEventListener("click", () => {
+      if (action === checkButton) checkUpdates();
+      else { showPanel(action.dataset.appPanel); backButton.focus(); }
+    }));
+    shortcut.addEventListener("click", () => {
+      openMenu("updates");
+      if (review && !review.hidden) review.click();
+    });
+    if (review) review.addEventListener("click", () => { if (active) openMenu("updates"); });
+    document.getElementById("app-update-later")?.addEventListener("click", () => { if (active) closeMenu(); });
+    dialog.addEventListener("cancel", event => { event.preventDefault(); closeMenu(); });
+    dialog.addEventListener("keydown", event => {
+      event.stopPropagation();
+      if (!modalSupported && event.key === "Escape") { event.preventDefault(); closeMenu(); }
+      if (!modalSupported && event.key === "Tab") {
+        const focusable = [...dialog.querySelectorAll("button, select, [href]")].filter(node => !node.disabled && node.getClientRects().length);
+        const first = focusable[0], last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      }
+    });
+    header.addEventListener("keydown", event => event.stopPropagation());
+    if (typeof MutationObserver === "function") {
+      const observer = new MutationObserver(refreshUpdateIndicator);
+      if (notice) observer.observe(notice, { attributes: true, childList: true, characterData: true, subtree: true });
+      if (review) observer.observe(review, { attributes: true, attributeFilter: ["hidden"] });
+    }
+    window.addEventListener("resize", queueViewport);
+    window.addEventListener("pageshow", queueViewport);
+    window.visualViewport?.addEventListener("resize", queueViewport);
+
+    return {
+      setUpdateChecker(checker) { updateChecker = checker; },
+      setMode(standalone) {
+        if (active === standalone) return;
+        active = standalone;
+        header.hidden = !active;
+        if (active) {
+          if (!logoLoaded) {
+            const logo = document.createElement("img");
+            logo.src = "assets/icons/icon-192.png";
+            logo.alt = "";
+            logo.width = 28; logo.height = 28;
+            document.getElementById("app-brand-mark").append(logo);
+            logoLoaded = true;
+          }
+          move(notes, document.getElementById("app-panel-instructions"));
+          move(notes.querySelector(".app-version"), document.getElementById("app-about-version"));
+          move(document.getElementById("pwa-update-test-label"), document.getElementById("app-about-marker"));
+          move(notice, document.getElementById("app-update-controls"));
+          if (help) help.textContent = "Type directly or use the on-screen keys. Choose a mode with MENU; find alternate key actions in the application menu under More functions.";
+          document.querySelectorAll("#calculator .alternate-select").forEach(select => {
+            const primary = select.parentElement.querySelector("button");
+            const label = document.createElement("label");
+            label.className = "app-function-choice";
+            const name = document.createElement("span");
+            name.textContent = primary ? primary.getAttribute("aria-label") || primary.textContent : "Alternate function";
+            label.append(name);
+            more.append(label);
+            move(select, label);
+            const choose = () => closeMenu(primary || opener);
+            select.addEventListener("change", choose);
+            alternateListeners.push({ select, choose });
+          });
+          updateViewport();
+          refreshUpdateIndicator();
+        } else {
+          closeMenu(null);
+          restoreToolbar();
+          alternateListeners.forEach(({ select, choose }) => select.removeEventListener("change", choose));
+          alternateListeners.length = 0;
+          for (let index = moved.length - 1; index >= 0; index--) {
+            const { node, marker } = moved[index];
+            marker.replaceWith(node);
+          }
+          moved.length = 0;
+          more.replaceChildren();
+          if (help) help.textContent = originalHelp;
+          document.documentElement.style.removeProperty("--app-viewport-height");
+        }
+      }
+    };
+  }
+
   // Standalone CSS is selected by its HTML media query. JavaScript handles the
   // iOS fallback and enables edge-to-edge layout only in an application window.
-  function setupStandaloneUI(updateInstallMode) {
+  function setupStandaloneUI(updateInstallMode, appUI) {
     if (typeof window.matchMedia !== "function") {
       updateInstallMode(navigator.standalone === true);
+      appUI.setMode(navigator.standalone === true);
       return;
     }
 
@@ -161,6 +408,7 @@
           : websiteViewport;
       }
       updateInstallMode(standalone);
+      appUI.setMode(standalone);
     }
 
     updateAppMode();
@@ -174,7 +422,8 @@
   }
 
   // UI enhancement is independent of Service Worker support and registration.
-  setupStandaloneUI(setupInstallUI());
+  const appUI = setupStandaloneAppUI();
+  setupStandaloneUI(setupInstallUI(), appUI);
 
   // One shared release number is shown in the existing help area.
   const release = globalThis.INFINICALC_RELEASE;
@@ -316,20 +565,31 @@
     }
   }
 
-  async function checkForUpdates() {
-    if (!registration || navigator.onLine === false || checking || Date.now() - lastCheck < checkInterval) return;
+  async function checkForUpdates(force = false) {
+    if (!registration) return "starting";
+    if (navigator.onLine === false) return "offline";
+    if (checking) return "checking";
+    if (!force && Date.now() - lastCheck < checkInterval) return "throttled";
     checking = true;
     lastCheck = Date.now();
+    let failed = false;
     try {
       await registration.update();
     } catch (error) {
+      failed = true;
       lastCheck = 0;
       console.info("InfiniCalc is keeping its working offline version; the update check could not reach the server.");
     } finally {
       checking = false;
       await inspectWaitingWorker();
     }
+    if (failed) return "failed";
+    if (registration.waiting && waitingRelease) return "available";
+    if (registration.installing) return "downloading";
+    return "checked";
   }
+  // Manual app-menu checks bypass the foreground interval, never activation.
+  appUI.setUpdateChecker(() => checkForUpdates(true));
 
   async function applyUpdate() {
     if (reloadStarted) return;

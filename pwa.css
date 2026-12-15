@@ -1,223 +1,189 @@
-/* This stylesheet is enabled by the link's standalone display-mode query.
-   pwa.js enables the same file for older iOS Home Screen applications. */
-
-/* 1. Use the available screen while keeping controls outside device cutouts. */
-.app-install {
-  display: none;
-}
-
-/* Keep the installed app's existing key spacing when the website narrows gaps. */
-@media (max-width: 25rem) {
-  .control-keypad {
-    column-gap: 0.375rem;
-  }
-}
-
+/* Installed-app overrides only. pwa.js enables the same file for legacy iOS. */
 html {
+  --app-viewport-height: 100vh;
+  --app-viewport-height: 100dvh;
   background-color: var(--color-page);
 }
 
 body {
+  --app-safe-top: env(safe-area-inset-top, 0px);
+  --app-safe-bottom: env(safe-area-inset-bottom, 0px);
   display: block;
   min-height: 100vh;
-  min-height: 100svh;
   min-height: 100dvh;
-  padding: 0.5rem 0.75rem 1.5rem;
-  padding-top: calc(0.5rem + env(safe-area-inset-top, 0px));
-  padding-right: calc(0.75rem + env(safe-area-inset-right, 0px));
-  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
-  padding-left: calc(0.75rem + env(safe-area-inset-left, 0px));
+  margin: 0;
+  padding: calc(0.25rem + var(--app-safe-top)) calc(0.5rem + env(safe-area-inset-right, 0px)) calc(1rem + var(--app-safe-bottom)) calc(0.5rem + env(safe-area-inset-left, 0px));
   background-attachment: scroll;
 }
 
+/* Keep the page fitted; tiny/zoomed views may scroll instead of clipping keys. */
 main {
+  display: grid;
+  grid-template-rows: 2.75rem minmax(0, 1fr);
+  gap: 0.25rem;
   width: 100%;
+  max-width: min(42rem, calc(var(--app-viewport-height) * 0.65));
+  height: calc(var(--app-viewport-height) - var(--app-safe-top) - var(--app-safe-bottom) - 1.25rem);
+  min-height: 30rem;
   min-width: 0;
   margin-inline: auto;
 }
 
-/* 2. Keep the familiar casing and colours; let content determine its height.
-   The page scrolls vertically instead of squeezing or hiding calculator keys. */
-.page-header {
-  display: block;
-  margin-bottom: 0.75rem;
-  padding: 0.75rem 1rem;
-}
+.page-header,
+.app-install,
+.calculator-notes { display: none; }
 
-#calculator-heading {
-  font-size: clamp(1.25rem, 4vw, 1.75rem);
-  line-height: 1.25;
-  letter-spacing: -0.025em;
-}
-
-.page-header p,
-.header-art {
-  display: none;
-}
-
-.calculator {
-  --key-height: clamp(2.75rem, 7vw, 3.5rem);
-  --button-depth: 0.25rem;
-  --keypad-row-gap: 0.625rem;
-  aspect-ratio: auto;
-  height: auto;
-  gap: 0.75rem;
-  padding: 0.5rem;
-  border-width: 4px;
-}
-
-.calculator-toolbar {
+/* App branding and overflow controls remain outside the physical casing. */
+.app-shell-header {
+  display: flex;
+  align-items: center;
   gap: 0.5rem;
+  min-width: 0;
 }
-
-.angle-controls .mode-button {
+.app-brand { display: flex; align-items: center; gap: 0.5rem; flex: 1; min-width: 0; font-weight: 900; font-size: 1.125rem; }
+.app-brand img { display: block; border-radius: 0.375rem; }
+.app-angle-slot:empty { display: none; }
+.app-angle-slot .mode-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.app-shell-button,
+.app-menu-item {
+  min-height: 2.75rem;
   min-width: 2.75rem;
-  min-height: 2.75rem;
-  font-size: 0.75rem;
-}
-
-/* 3. Keep long expressions and data scrolling inside their own display area. */
-.display-panel {
-  flex: 0 0 auto;
-  min-width: 0;
-  min-height: 10rem;
-  padding: 0.625rem;
-}
-
-.math-expression,
-.lcd-context,
-.result-row {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.math-expression {
-  flex: 0 0 auto;
-  min-height: 3.5rem;
-  font-size: clamp(1.25rem, 4vw, 1.75rem);
-}
-
-.lcd-context {
-  max-height: 16rem;
-  max-height: min(40svh, 16rem);
-}
-
-.lcd-menu-row {
-  min-height: 2.75rem;
-  padding: 0.625rem 0.5rem;
-  font-size: 1rem;
-}
-
-.lcd-grid {
-  font-size: 0.875rem;
-}
-
-.lcd-grid th,
-.lcd-grid td {
-  height: 2.75rem;
-  padding: 0.375rem 0.25rem;
-}
-
-.calculator-display {
-  font-size: clamp(1.5rem, 5vw, 2.25rem);
-}
-
-/* The native editor remains available to assistive technology and keyboards.
-   Its font size avoids small-input focus zoom; pinch zoom remains available. */
-.lcd-source {
-  font-size: 1rem;
-}
-
-.display-panel:focus-within {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-/* 4. Preserve the scientific/basic key order and enlarge touch controls.
-   Alternate menus get their own row, rather than covering a primary key. */
-.keycap {
-  align-content: start;
-  gap: 0.375rem;
-}
-
-/* Wider controls keep SHIFT/ALPHA/MENU labels readable. The visual order
-   follows the existing DOM and Tab order; scientific/number grids stay intact. */
-.control-keypad {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.control-keypad > .keycap:nth-child(-n + 2),
-.control-keypad > .keycap:nth-last-child(-n + 2) {
-  grid-column: span 2;
-}
-
-.calculator-button {
-  min-height: 2.75rem;
-  font-size: 1.125rem;
-  touch-action: auto;
-}
-
-.control-keypad .keycap > button,
-.fx-function-keypad .calculator-button,
-.key-menu-select {
-  font-size: 1rem;
-}
-
-.has-alternates > .calculator-button {
-  padding: 0.25rem;
-}
-
-.alternate-select {
-  position: static;
-  width: 100%;
-  height: 2rem;
-  min-height: 2rem;
-  padding: 0.125rem;
+  padding: 0.5rem 0.75rem;
   border: 1px solid var(--color-border);
-  font-size: 1rem;
-  line-height: 1.25;
-  touch-action: auto;
+  border-radius: 0.625rem;
+  background: linear-gradient(155deg, #2d3e56, var(--color-number));
+  color: var(--color-text);
+  box-shadow: inset 1px 1px rgba(255,255,255,0.14), 0 2px 0 #060c16;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
+.app-menu-open { padding: 0; font-size: 1.75rem; line-height: 1; }
+.app-update-shortcut { color: var(--color-operation-text); font-size: 0.8125rem; }
+.app-shell-button:focus-visible,
+.app-menu-item:focus-visible,
+.app-menu-dialog select:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.app-shell-button:disabled,
+.app-menu-item:disabled { opacity: 0.65; cursor: wait; }
+.app-update-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.navigation-pad {
-  grid-column: 1 / -1;
-  grid-row: auto;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-rows: minmax(2.75rem, auto);
+/* Retain the base casing's bevels, stepped sidewall shadows and raised keys. */
+.calculator {
+  --key-height: clamp(1.5rem, calc((var(--app-viewport-height) - var(--app-safe-top) - var(--app-safe-bottom) - 16.5rem) / 9), 2.75rem);
+  --button-depth: 0.1875rem;
+  --keypad-row-gap: 0.1875rem;
+  display: grid;
+  grid-template-rows: auto minmax(5.5rem, 1fr) auto;
+  gap: 0.25rem;
   min-height: 0;
-  gap: 0.375rem;
+  height: 100%;
+  aspect-ratio: auto;
   padding: 0.375rem;
-  border-radius: 0.875rem;
+  border-width: 4px;
+  border-radius: 1.25rem;
+}
+.calculator::before { inset: 0.25rem; border-radius: 0.875rem; }
+.calculator-toolbar { gap: 0.25rem; }
+.mode-label { font-size: 0.75rem; }
+.angle-controls { gap: 0.25rem; }
+.angle-controls .mode-button {
+  height: 1.75rem;
+  min-height: 1.75rem;
+  min-width: 2.5rem;
+  padding: 0.125rem 0.375rem;
+  font-size: 0.6875rem;
 }
 
-.navigation-pad .nav-button {
-  grid-area: auto;
-  min-height: 2.75rem;
-  font-size: 1rem;
+/* The LCD and scientific tables scroll internally, independent of the keypad. */
+.display-panel { min-height: 0; padding: 0.375rem; }
+.expression-label { margin: 0; font-size: 0.625rem; }
+.math-expression { min-height: 1.75rem; flex: 1 1 auto; font-size: clamp(1.125rem, 4vw, 1.75rem); }
+.calculator-display { font-size: clamp(1.375rem, 5vw, 2rem); }
+.calculator-operation { display: none; }
+.math-expression, .lcd-context, .result-row { min-width: 0; max-width: 100%; }
+.lcd-context { max-height: none; min-height: 0; overflow: auto; }
+.lcd-source { font-size: 1rem; }
+.display-panel:focus-within { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.lcd-menu-row { min-height: 2.75rem; padding: 0.5rem; font-size: 1rem; }
+.lcd-grid { font-size: 0.875rem; }
+.lcd-grid th, .lcd-grid td { height: 2.75rem; padding: 0.375rem 0.25rem; }
+
+/* The physical six/five-column key order stays intact. Alternates live in More functions. */
+.hardware-keyboard { gap: 0.1875rem; min-height: 0; }
+.control-keypad {
+  grid-template-columns: minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr) minmax(1.5rem,0.85fr);
+  gap: 0.1875rem;
+}
+.fx-function-keypad, .fx-number-keypad { gap: 0.1875rem; }
+.keycap { gap: 0; align-content: start; }
+.calculator-button { height: var(--key-height); min-height: 1.5rem; font-size: clamp(0.8125rem, 3vw, 1.125rem); touch-action: auto; }
+.key-menu-select, .control-keypad .keycap > button { min-height: 1.5rem; font-size: clamp(0.625rem, 2.3vw, 0.8125rem); }
+.has-alternates > .calculator-button { padding: 0.125rem; }
+.navigation-pad {
+  grid-column: 3 / span 2;
+  grid-row: 1 / span 2;
+  min-height: 0;
+  gap: 0.0625rem;
+  padding: 0.0625rem;
+  grid-template-columns: repeat(3, minmax(1.5rem,1fr));
+  grid-template-rows: repeat(3, minmax(0,1fr));
+}
+.navigation-pad .nav-button { min-height: 1.5rem; padding: 0; font-size: 1rem; }
+
+/* Dialog panels reuse the original help, selectors, version and update notice. */
+.app-menu-dialog {
+  position: fixed;
+  inset: var(--app-safe-top) env(safe-area-inset-right, 0px) var(--app-safe-bottom) env(safe-area-inset-left, 0px);
+  width: min(34rem, calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 1rem));
+  max-height: calc(100vh - 2rem);
+  max-height: calc(var(--app-viewport-height) - var(--app-safe-top) - var(--app-safe-bottom) - 1rem);
+  padding: 1rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-focus);
+  border-radius: 1rem;
+  background: var(--color-calculator);
+  color: var(--color-text);
+  box-shadow: 0 1rem 3rem rgba(0,0,0,0.6);
+  font: inherit;
+}
+.app-menu-dialog::backdrop { background: rgba(3,7,18,0.8); }
+.app-menu-titlebar { display: flex; align-items: center; gap: 0.5rem; }
+.app-menu-titlebar h2 { flex: 1; margin: 0; font-size: 1.125rem; }
+.app-menu-home { display: grid; gap: 0.625rem; margin-top: 1rem; }
+.app-menu-item { width: 100%; text-align: left; }
+.app-menu-panel { margin-top: 1rem; overflow-wrap: anywhere; }
+.app-menu-panel p, .app-menu-panel li { line-height: 1.6; }
+.app-menu-dialog .calculator-notes { display: block; margin: 0; padding: 0; border: 0; background: none; }
+.app-menu-dialog .app-update { margin: 0; }
+.app-menu-dialog .app-version { margin: 0; }
+.app-more-functions { display: grid; gap: 0.75rem; }
+.app-function-choice { display: grid; gap: 0.375rem; }
+.app-menu-dialog .alternate-select { position: static; width: 100%; height: auto; min-height: 2.75rem; padding: 0.625rem; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-display); font: inherit; color: var(--color-text); appearance: auto; }
+
+/* Tablets/desktops can use larger keycaps without changing the website. */
+@media (min-width: 37.5rem) and (min-height: 43.75rem) {
+  main { min-height: 38.5rem; }
+  .calculator { --key-height: clamp(2.75rem, calc((var(--app-viewport-height) - var(--app-safe-top) - var(--app-safe-bottom) - 17rem) / 9), 4rem); }
+  .calculator-button { font-size: 1.125rem; }
+  .key-menu-select, .control-keypad .keycap > button { font-size: 0.875rem; }
 }
 
-.nav-centre {
-  display: none;
-}
-
-.calculator-notes {
-  margin-top: 1.5rem;
-}
-
-/* 5. Reduce decorative spacing on short landscape screens, keeping all keys
-   and normal page scrolling. No fixed height, rotation lock or hidden overflow. */
-@media (orientation: landscape) and (max-height: 32rem) {
-  .page-header {
-    margin-bottom: 0.5rem;
-    padding-block: 0.5rem;
-  }
-
-  .display-panel {
-    min-height: 8rem;
-  }
-
-  .lcd-context {
-    max-height: 10rem;
-    max-height: min(35svh, 10rem);
-  }
+/* Short landscape screens use scientific controls left, numbers right. */
+@media (min-width: 30rem) and (max-height: 32rem) {
+  main { max-width: 70rem; min-height: 18.5rem; }
+  .calculator { --key-height: clamp(1.5rem, calc((var(--app-viewport-height) - var(--app-safe-top) - var(--app-safe-bottom) - 12.5rem) / 5), 2.75rem); grid-template-rows: minmax(3.5rem,1fr) auto; }
+  .hardware-keyboard { grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); grid-template-rows: auto auto; column-gap: 0.5rem; align-items: end; }
+  .control-keypad { grid-column: 1; grid-row: 1; }
+  .fx-function-keypad { grid-column: 1; grid-row: 2; }
+  .fx-number-keypad { grid-column: 2; grid-row: 1 / span 2; }
+  .fx-number-keypad .calculator-button { height: calc(var(--key-height) * 1.25 + 0.0625rem); }
+  .display-panel { display: grid; grid-template-columns: minmax(0,1fr) minmax(4rem,0.7fr); grid-template-rows: minmax(0,1fr); column-gap: 0.5rem; }
+  .display-panel .expression-label { display: none; }
+  .display-panel .math-expression { grid-column: 1; grid-row: 1; }
+  .display-panel .result-row { grid-column: 2; grid-row: 1; align-self: center; }
+  .display-panel .lcd-context { grid-column: 1 / -1; grid-row: 1; }
+  .key-menu-select, .control-keypad .keycap > button { font-size: clamp(0.625rem,1.6vw,0.8125rem); }
+  .math-expression { min-height: 1.5rem; font-size: 1.125rem; }
+  .calculator-display { font-size: 1.375rem; }
 }
